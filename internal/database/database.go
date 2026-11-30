@@ -27,6 +27,17 @@ func Open(ctx context.Context, databasePath string) (*sql.DB, error) {
 		return nil, fmt.Errorf("inspect database path: %w", statErr)
 	}
 
+	// Create the file explicitly before asking SQLite to open it. This also
+	// reports filesystem failures with the actual path and OS error, instead
+	// of SQLite's generic SQLITE_CANTOPEN during PingContext.
+	file, err := os.OpenFile(absolutePath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("create or open database file: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		return nil, fmt.Errorf("close database file: %w", err)
+	}
+
 	databaseURL := &url.URL{Scheme: "file", Path: filepath.ToSlash(absolutePath)}
 	query := databaseURL.Query()
 	query.Set("mode", "rwc")

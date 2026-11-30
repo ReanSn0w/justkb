@@ -3,9 +3,11 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -149,5 +151,44 @@ func TestDataSurvivesReopen(t *testing.T) {
 	}
 	if value != "persisted" {
 		t.Fatalf("value=%q", value)
+	}
+}
+
+func TestOpenCreatesDatabaseWithoutApplyingMigrations(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "new storage", "board.sqlite")
+	db, err := Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var tables int
+	if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`).Scan(&tables); err != nil {
+		t.Fatal(err)
+	}
+	if tables != 0 {
+		t.Fatalf("created %d tables before explicit migrations", tables)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOpenReportsUnwritableDatabaseDirectory(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	path := filepath.Join(dir, "new.sqlite")
+	db, err := Open(context.Background(), path)
+	if err == nil {
+		db.Close()
+		if os.Geteuid() == 0 {
+			t.Skip("root can write to read-only directories")
+		}
+		t.Fatal("opened database in unwritable directory")
+	}
+	if !errors.Is(err, os.ErrPermission) || !strings.Contains(err.Error(), path) {
+		t.Fatalf("want filesystem permission error with path, got %v", err)
 	}
 }

@@ -87,6 +87,9 @@ jobs:
       - name: Build smoke image
         run: docker build --tag jkb:smoke .
 
+      - name: Verify fresh database bootstrap
+        run: sh scripts/test-container-bootstrap.sh jkb:smoke
+
       - name: Migrate persistent volume
         run: |
           docker volume create jkb-smoke-data

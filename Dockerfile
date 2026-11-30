@@ -25,6 +25,8 @@ COPY --from=backend /out/jkb /out/jkb-migrate /out/jkb-admin /usr/local/bin/
 COPY --from=backend /src/migrations ./migrations
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN mkdir -p /var/lib/jkb/files && chown -R jkb:jkb /var/lib/jkb
+ENV JKB_DATABASE_PATH=/var/lib/jkb/jkb.sqlite \
+    JKB_STORAGE_PATH=/var/lib/jkb/files
 EXPOSE 8080
 VOLUME ["/var/lib/jkb"]
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
