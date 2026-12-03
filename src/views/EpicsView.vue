@@ -1,27 +1,14 @@
 <script setup lang="ts">
 import { prepared } from '../features/view-transitions'
-import { nextTick, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref } from 'vue'
 import { epicsApi, type Epic } from '../api'
-import BaseButton from '../components/ui/BaseButton.vue'
-import BaseDialog from '../components/ui/BaseDialog.vue'
-import BaseField from '../components/ui/BaseField.vue'
 import StatusState from '../components/ui/StatusState.vue'
 import { useSessionStore } from '../stores/session'
-import { useToastStore } from '../stores/toasts'
 
-const router = useRouter()
 const session = useSessionStore()
-const toasts = useToastStore()
 const items = ref<Epic[]>(prepared.projects ? structuredClone(prepared.projects) : [])
 const loading = ref(!prepared.projects)
 const error = ref('')
-const name = ref('')
-const description = ref('')
-const createDialogOpen = ref(false)
-const creating = ref(false)
-const createError = ref('')
-const nameInput = ref<HTMLInputElement | null>(null)
 
 function completionPercent(epic: Epic) {
   if (!epic.card_count) return 0
@@ -49,40 +36,6 @@ async function load() {
   }
 }
 
-async function create() {
-  if (!name.value.trim() || creating.value) return
-  creating.value = true
-  createError.value = ''
-  try {
-    const epic = await epicsApi.create({
-      name: name.value.trim(),
-      description: description.value.trim() || null,
-      color: '#00d1b2',
-      is_archived: false,
-    })
-    toasts.show('Проект создан')
-    await router.push(`/projects/${epic.id}`)
-  } catch {
-    createError.value = 'Не удалось создать проект'
-  } finally {
-    creating.value = false
-  }
-}
-
-async function openCreateDialog() {
-  name.value = ''
-  description.value = ''
-  createError.value = ''
-  createDialogOpen.value = true
-  await nextTick()
-  nameInput.value?.focus()
-}
-
-function closeCreateDialog() {
-  if (creating.value) return
-  createDialogOpen.value = false
-}
-
 onMounted(load)
 </script>
 
@@ -91,7 +44,7 @@ onMounted(load)
     <div class="container">
       <div v-if="error" class="notification is-danger" role="alert">{{ error }}</div>
       <div v-if="session.user" class="is-flex is-justify-content-flex-end mb-5">
-        <BaseButton @click="openCreateDialog">Создать проект</BaseButton>
+        <RouterLink class="button is-primary" to="/projects/new">Создать проект</RouterLink>
       </div>
 
       <StatusState v-if="loading" title="Загружаем проекты…" tone="loading" />
@@ -131,46 +84,6 @@ onMounted(load)
           </progress>
         </RouterLink>
       </nav>
-
-      <BaseDialog :open="createDialogOpen" title="Создать проект" @close="closeCreateDialog">
-        <form id="create-project-form" @submit.prevent="create">
-          <div v-if="createError" class="notification is-danger" role="alert">
-            {{ createError }}
-          </div>
-          <BaseField label="Название" for-id="project-name">
-            <input
-              id="project-name"
-              ref="nameInput"
-              v-model.trim="name"
-              class="input"
-              required
-              :disabled="creating"
-            />
-          </BaseField>
-          <BaseField label="Описание" for-id="project-description">
-            <textarea
-              id="project-description"
-              v-model.trim="description"
-              class="textarea"
-              rows="8"
-              :disabled="creating"
-            />
-          </BaseField>
-        </form>
-        <template #actions>
-          <BaseButton
-            type="submit"
-            form="create-project-form"
-            :disabled="creating"
-            :class="{ 'is-loading': creating }"
-          >
-            Создать
-          </BaseButton>
-          <BaseButton tone="quiet" :disabled="creating" @click="closeCreateDialog">
-            Отмена
-          </BaseButton>
-        </template>
-      </BaseDialog>
     </div>
   </section>
 </template>
