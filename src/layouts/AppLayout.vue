@@ -1,14 +1,39 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useSessionStore } from '../stores/session'
 import { useRoute, useRouter } from 'vue-router'
 import UserAvatar from '../components/user/UserAvatar.vue'
+import SidePanel from '../components/ui/SidePanel.vue'
+import { usePanelStore } from '../stores/panels'
 import { systemName } from '../system'
 const session = useSessionStore()
 const router = useRouter()
 const route = useRoute()
-const menuOpen = ref(false)
+const panels = usePanelStore()
+const menuOpen = computed({
+  get: () => panels.side === 'navigation',
+  set: (value) => {
+    if (value !== menuOpen.value) panels.toggle('navigation')
+  },
+})
+watch(
+  () => route.name,
+  (value) => {
+    panels.page = String(value || '')
+  },
+  { immediate: true },
+)
+const oldOverflow = document.documentElement.style.overflow
+watch(
+  () => panels.blocked,
+  (blocked) => {
+    document.documentElement.style.overflow = blocked ? 'hidden' : oldOverflow
+  },
+)
+onBeforeUnmount(() => {
+  document.documentElement.style.overflow = oldOverflow
+})
 const userMenuOpen = ref(false)
 const userMenu = ref<HTMLElement | null>(null)
 const routeName = computed(() => String(route.name || ''))
@@ -22,7 +47,9 @@ const boardActive = computed(
   () => !archiveActive.value && ['board', 'card', 'card-edit'].includes(routeName.value),
 )
 const projectsActive = computed(
-  () => !archiveActive.value && ['projects', 'project', 'project-edit'].includes(routeName.value),
+  () =>
+    !archiveActive.value &&
+    ['projects', 'project', 'project-edit', 'project-create'].includes(routeName.value),
 )
 onClickOutside(userMenu, () => (userMenuOpen.value = false))
 function closeMenus() {
@@ -31,6 +58,10 @@ function closeMenus() {
 }
 function toggleMobileMenu() {
   menuOpen.value = !menuOpen.value
+  userMenuOpen.value = false
+}
+function toggleInspector() {
+  panels.toggle('inspector')
   userMenuOpen.value = false
 }
 async function logout() {
@@ -43,22 +74,19 @@ async function logout() {
   <a class="is-sr-only" href="#main-content">К основному содержимому</a>
   <nav class="navbar" aria-label="Основная навигация">
     <div class="navbar-brand">
-      <RouterLink class="navbar-item title is-4 mb-0 has-text-primary" to="/" @click="closeMenus">
-        {{ systemName }}
-      </RouterLink>
       <button
-        :class="['navbar-burger', { 'is-active': menuOpen }]"
+        class="button mobile-nav-toggle"
         aria-label="Открыть меню"
         :aria-expanded="menuOpen"
         @click="toggleMobileMenu"
       >
-        <span aria-hidden="true"></span>
-        <span aria-hidden="true"></span>
-        <span aria-hidden="true"></span>
-        <span aria-hidden="true"></span>
+        ☰
       </button>
+      <RouterLink class="navbar-item title is-4 mb-0 has-text-primary" to="/" @click="closeMenus">
+        {{ systemName }}
+      </RouterLink>
     </div>
-    <div :class="['navbar-menu', { 'is-active': menuOpen }]">
+    <div class="navbar-menu">
       <div class="navbar-start">
         <RouterLink
           :class="['navbar-item', 'is-tab', { 'is-active': boardActive }]"
@@ -121,12 +149,67 @@ async function logout() {
         </div>
       </div>
     </div>
+    <button
+      v-if="panels.available"
+      class="button inspector-toggle"
+      :aria-label="panels.activeFilters ? 'Фильтры — включены' : 'Фильтры'"
+      :aria-expanded="panels.side === 'inspector'"
+      @click="toggleInspector"
+    >
+      Фильтры<span v-if="panels.activeFilters" class="filter-dot" aria-hidden="true">●</span>
+    </button>
   </nav>
-  <main id="main-content" tabindex="-1">
-    <RouterView v-slot="{ Component, route: pageRoute }"
-      ><component
-        :is="Component"
-        :key="`${String(pageRoute.name).replace(/-edit$/, '')}:${pageRoute.params.id || ''}`"
-    /></RouterView>
-  </main>
+  <div
+    class="app-workspace"
+    :class="{
+      'inspector-open': panels.side === 'inspector',
+      'navigation-open': menuOpen,
+      'mobile-blocked': panels.blocked,
+    }"
+  >
+    <SidePanel
+      v-if="panels.mobile"
+      class="navigation-panel"
+      :open="menuOpen"
+      title="Навигация"
+      @close="panels.close"
+    >
+      <nav class="mobile-navigation" aria-label="Разделы приложения">
+        <RouterLink to="/" @click="panels.close">Доска</RouterLink>
+        <RouterLink to="/projects" @click="panels.close">Проекты</RouterLink>
+        <RouterLink to="/archive" @click="panels.close">Архив</RouterLink>
+        <RouterLink to="/profile" @click="panels.close">Настройки профиля</RouterLink>
+        <RouterLink v-if="session.user?.role === 'admin'" to="/settings" @click="panels.close"
+          >Настройки системы</RouterLink
+        >
+        <button class="button" @click="logout">Выйти</button>
+      </nav>
+    </SidePanel>
+    <main
+      id="main-content"
+      tabindex="-1"
+      :inert="panels.blocked"
+      :aria-hidden="panels.blocked || undefined"
+    >
+      <RouterView v-slot="{ Component, route: pageRoute }"
+        ><component
+          :is="Component"
+          :key="`${String(pageRoute.name).replace(/-edit$/, '')}:${pageRoute.params.id || ''}`"
+      /></RouterView>
+    </main>
+    <div
+      v-if="panels.blocked"
+      class="interaction-shield"
+      aria-hidden="true"
+      @touchmove.prevent
+      @wheel.prevent
+    ></div>
+    <SidePanel
+      class="inspector-panel"
+      :open="panels.available && panels.side === 'inspector'"
+      title="Фильтры"
+      @close="panels.close"
+      ><div id="inspector-content"></div
+    ></SidePanel>
+  </div>
 </template>

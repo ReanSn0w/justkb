@@ -15,19 +15,7 @@ function toggleTag(id: string) {
 </script>
 <template>
   <aside class="box p-4" aria-label="Фильтры доски">
-    <header class="level is-mobile mb-4">
-      <div class="level-left">
-        <h2 class="title is-5 mb-0">Фильтры</h2>
-      </div>
-      <div class="level-right">
-        <span
-          :class="['tag', 'is-primary', { 'is-invisible': !board.refreshing }]"
-          aria-live="polite"
-        >
-          Обновляем…
-        </span>
-      </div>
-    </header>
+    <p :class="['mb-3', { 'is-invisible': !board.refreshing }]" aria-live="polite">Обновляем…</p>
     <div class="field is-grouped is-grouped-multiline">
       <div class="control is-expanded">
         <input
