@@ -143,18 +143,10 @@ function toggleTag(id: string) {
       <StatusState v-if="loading" title="Загружаем карточку…" tone="loading" />
       <StatusState v-else-if="error && !card" :title="error" tone="error" />
       <template v-else-if="card">
-        <header class="level">
+        <header :class="['level', { 'editor-toolbar': editing }]">
           <div class="level-left">
             <button class="button" @click="editing ? cancelEdit() : router.push(returnTo)">
-              {{
-                editing
-                  ? returnToBoardAfterEdit
-                    ? 'Отмена'
-                    : '← Карточка'
-                  : returnTo.startsWith('/archive')
-                    ? '← Архив'
-                    : '← Доска'
-              }}
+              {{ editing ? 'Отмена' : returnTo.startsWith('/archive') ? '← Архив' : '← Доска' }}
             </button>
           </div>
           <div class="level-item">
@@ -181,7 +173,7 @@ function toggleTag(id: string) {
         </div>
         <div class="columns is-variable is-5">
           <div class="column is-two-thirds">
-            <form v-if="editing" class="box" @submit.prevent="save">
+            <form id="card-edit-form" v-if="editing" class="box" @submit.prevent="save">
               <BaseField label="Заголовок">
                 <input
                   :data-transition-key="`card-${card.id}`"
@@ -193,11 +185,51 @@ function toggleTag(id: string) {
               <BaseField label="Описание">
                 <textarea v-model="card.description" class="textarea" rows="12" />
               </BaseField>
+              <AttachmentPanel
+                :entity-id="card.id"
+                entity-type="card"
+                :attachments="card.attachments || []"
+                @change="card.attachments = $event"
+              />
+            </form>
+            <article v-else class="box">
+              <h1 :data-transition-key="`card-${card.id}`" class="title">{{ card.title }}</h1>
+              <div v-if="card.description" class="content" v-html="html"></div>
+              <StatusState v-else title="Описание пока не добавлено" />
+              <hr />
+              <AttachmentPanel
+                :entity-id="card.id"
+                entity-type="card"
+                :attachments="card.attachments || []"
+                readonly
+              />
+            </article>
+            <CardInfoPanel
+              v-if="!editing"
+              class="is-hidden-tablet"
+              :card="card"
+              :column-name="columnName"
+            />
+            <CommentPanel
+              v-if="!editing"
+              :entity-id="card.id"
+              entity-type="card"
+              :readonly="card.is_archived"
+            />
+          </div>
+          <div class="column">
+            <CardInfoPanel
+              v-if="!editing"
+              class="is-hidden-mobile"
+              :card="card"
+              :column-name="columnName"
+            />
+            <aside v-if="editing" class="box card-properties">
               <div class="columns is-multiline">
                 <div class="column is-half">
                   <BaseField label="Проект">
                     <div class="select is-fullwidth">
-                      <select v-model="card.epic_id">
+                      <select form="card-edit-form" v-model="card.epic_id">
                         <option :value="null">Без проекта</option>
                         <option v-for="epic in board.epics" :key="epic.id" :value="epic.id">
                           {{ epic.name }}
@@ -209,7 +241,7 @@ function toggleTag(id: string) {
                 <div class="column is-half">
                   <BaseField label="Команда">
                     <div class="select is-fullwidth">
-                      <select v-model="card.group_id">
+                      <select form="card-edit-form" v-model="card.group_id">
                         <option :value="null">Без команды</option>
                         <option v-for="group in board.groups" :key="group.id" :value="group.id">
                           {{ group.name }}
@@ -245,6 +277,7 @@ function toggleTag(id: string) {
                     </div>
                     <div class="select is-fullwidth">
                       <select
+                        form="card-edit-form"
                         id="card-assignee-picker"
                         ref="assigneeSelect"
                         :disabled="!availableAssignees.length"
@@ -266,7 +299,12 @@ function toggleTag(id: string) {
                 </div>
                 <div class="column is-half">
                   <BaseField label="Срок">
-                    <input v-model="card.due_at" class="input" type="datetime-local" />
+                    <input
+                      form="card-edit-form"
+                      v-model="card.due_at"
+                      class="input"
+                      type="datetime-local"
+                    />
                   </BaseField>
                 </div>
               </div>
@@ -274,6 +312,7 @@ function toggleTag(id: string) {
                 <legend class="label">Теги</legend>
                 <label v-for="tag in board.tags" :key="tag.id" class="checkbox mr-4 mb-2">
                   <input
+                    form="card-edit-form"
                     type="checkbox"
                     :checked="card.tags.some((t) => t.id === tag.id)"
                     @change="toggleTag(tag.id)"
@@ -281,48 +320,8 @@ function toggleTag(id: string) {
                   {{ tag.name }}
                 </label>
               </fieldset>
-            </form>
-            <article v-else class="box">
-              <h1 :data-transition-key="`card-${card.id}`" class="title">{{ card.title }}</h1>
-              <div v-if="card.description" class="content" v-html="html"></div>
-              <StatusState v-else title="Описание пока не добавлено" />
-              <hr />
-              <AttachmentPanel
-                :entity-id="card.id"
-                entity-type="card"
-                :attachments="card.attachments || []"
-                readonly
-              />
-            </article>
-            <CardInfoPanel
-              v-if="!editing"
-              class="is-hidden-tablet"
-              :card="card"
-              :column-name="columnName"
-            />
-            <CommentPanel
-              v-if="!editing"
-              :entity-id="card.id"
-              entity-type="card"
-              :readonly="card.is_archived"
-            />
-          </div>
-          <div class="column">
-            <CardInfoPanel
-              v-if="!editing"
-              class="is-hidden-mobile"
-              :card="card"
-              :column-name="columnName"
-            />
-            <aside v-if="editing" class="box">
-              <AttachmentPanel
-                :entity-id="card.id"
-                entity-type="card"
-                :attachments="card.attachments || []"
-                @change="card.attachments = $event"
-              />
             </aside>
-            <aside class="box">
+            <aside v-if="!editing" class="box">
               <h2 class="title is-5">История</h2>
               <div class="content">
                 <ol>
@@ -370,7 +369,7 @@ function toggleTag(id: string) {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--bulma-danger-25);
+  color: var(--j-danger);
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
