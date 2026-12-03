@@ -55,8 +55,8 @@ function status(item: ApiToken) {
 <template>
   <div class="token-settings-layout">
     <section class="token-list" aria-label="Выданные токены">
-      <div class="box">
-        <h2 class="title is-4">Выданные токены</h2>
+      <h3 id="issued-tokens-heading" class="title is-5">Выданные токены</h3>
+      <div class="box" aria-labelledby="issued-tokens-heading">
         <article v-for="item in items" :key="item.id" class="media">
           <div class="media-content">
             <div class="content">
@@ -87,8 +87,8 @@ function status(item: ApiToken) {
       </div>
     </section>
     <div class="token-settings-sidebar">
-      <form class="box" @submit.prevent="create">
-        <h2 class="title is-4">Новый токен</h2>
+      <h3 id="new-token-heading" class="title is-5">Новый токен</h3>
+      <form class="box" aria-labelledby="new-token-heading" @submit.prevent="create">
         <BaseField label="Название">
           <input v-model.trim="name" class="input" required placeholder="Codex" />
         </BaseField>
@@ -106,8 +106,8 @@ function status(item: ApiToken) {
         </BaseField>
         <BaseButton type="submit" :disabled="!read && !write">Выпустить токен</BaseButton>
       </form>
-      <aside class="box">
-        <h2 class="title is-4">Remote MCP</h2>
+      <h3 id="mcp-settings-heading" class="title is-5">Remote MCP</h3>
+      <aside class="box" aria-labelledby="mcp-settings-heading">
         <div class="content">
           <p>Endpoint:</p>
           <pre><code>{{ mcpUrl }}</code></pre>

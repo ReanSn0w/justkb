@@ -37,6 +37,10 @@ describe('token settings', () => {
     expect(wrapper.get('.token-settings-sidebar').text()).toContain('Новый токен')
     expect(wrapper.get('.token-settings-sidebar').text()).toContain('Remote MCP')
     expect(wrapper.find('.token-list form').exists()).toBe(false)
+    for (const heading of wrapper.findAll('h3')) {
+      expect(heading.element.closest('.box')).toBeNull()
+      expect(wrapper.find(`[aria-labelledby="${heading.attributes('id')}"]`).exists()).toBe(true)
+    }
     await wrapper.find('input[placeholder="Codex"]').setValue('Agent')
     await wrapper.find('form').trigger('submit')
     await flushPromises()

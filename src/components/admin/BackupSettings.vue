@@ -75,8 +75,8 @@ async function restoreBackup() {
   </div>
   <div class="columns is-variable is-5">
     <div class="column">
-      <section class="box">
-        <h2 class="title is-4">Создать резервную копию</h2>
+      <h3 id="backup-create-heading" class="title is-5">Создать резервную копию</h3>
+      <section class="box" aria-labelledby="backup-create-heading">
         <div class="content">
           <p>
             Архив содержит согласованный snapshot SQLite, вложения и аватары. На время создания
@@ -90,8 +90,8 @@ async function restoreBackup() {
       </section>
     </div>
     <div class="column">
-      <section class="box">
-        <h2 class="title is-4">Восстановить систему</h2>
+      <h3 id="backup-restore-heading" class="title is-5">Восстановить систему</h3>
+      <section class="box" aria-labelledby="backup-restore-heading">
         <div class="notification is-danger">
           Восстановление заменит всех пользователей, задачи, настройки и локальные файлы. Архив
           должен быть создан той же версией схемы системы.

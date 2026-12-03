@@ -66,8 +66,8 @@ async function save() {
 }
 </script>
 <template>
+  <h3 id="archive-settings-title" class="title is-5">Правила архивации</h3>
   <section class="box" aria-labelledby="archive-settings-title" :aria-busy="busy">
-    <h2 id="archive-settings-title" class="title is-5">Архивация</h2>
     <p class="mb-5">
       Общие правила для всей доски. Архив хранит карточки и проекты, чтобы их можно было найти и
       восстановить.
@@ -91,8 +91,8 @@ async function save() {
           </div>
         </BaseField>
         <div class="columns mt-4">
-          <div class="column">
-            <h3 class="title is-6">Карточки</h3>
+          <fieldset class="column">
+            <legend class="label">Карточки</legend>
             <label class="checkbox mb-3"
               ><input v-model="policy.cards_enabled" type="checkbox" /> Автоматически архивировать
               карточки</label
@@ -113,9 +113,9 @@ async function save() {
               После {{ policy.cards_days }} дней непрерывного нахождения в выбранном столбце. Правки
               текста срок не меняют.
             </p>
-          </div>
-          <div class="column">
-            <h3 class="title is-6">Проекты</h3>
+          </fieldset>
+          <fieldset class="column">
+            <legend class="label">Проекты</legend>
             <label class="checkbox mb-3"
               ><input v-model="policy.projects_enabled" type="checkbox" /> Автоматически
               архивировать проекты</label
@@ -136,7 +136,7 @@ async function save() {
               После {{ policy.projects_days }} дней при 100% готовности, вместе с оставшимися
               активными карточками. Пустые проекты не архивируются.
             </p>
-          </div>
+          </fieldset>
         </div>
         <p class="help mb-4">
           День — 24 часа. При включении правила или сокращении срока учитывается уже прошедшее

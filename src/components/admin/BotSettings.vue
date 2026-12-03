@@ -191,8 +191,8 @@ async function rotate() {
 <template>
   <div>
     <div v-if="error" class="notification is-danger" role="alert">{{ error }}</div>
-    <form class="box" @submit.prevent="create">
-      <h2 class="title is-4">Новый бот</h2>
+    <h3 id="new-bot-heading" class="title is-5">Новый бот</h3>
+    <form class="box" aria-labelledby="new-bot-heading" @submit.prevent="create">
       <p class="mb-4">
         Отдельный исполнитель для агента. Вход только через MCP; токен всегда разрешает чтение и
         изменение карточек.
@@ -209,8 +209,8 @@ async function rotate() {
       />
       <BaseButton type="submit" :disabled="busy || !name.trim()">Создать бота</BaseButton>
     </form>
-    <section class="box" aria-label="Аккаунты ботов">
-      <h2 class="title is-4">Боты</h2>
+    <h3 id="bots-list-heading" class="title is-5">Аккаунты ботов</h3>
+    <section class="box" aria-labelledby="bots-list-heading">
       <p v-if="!users.length">Ботов пока нет.</p>
       <article v-for="user in users" :key="user.id" class="media">
         <div class="media-left"><UserAvatar :user="user" :size="48" /></div>

@@ -33,6 +33,13 @@ const tab = computed<Tab>(() =>
     ? (route.query.tab as Tab)
     : 'users',
 )
+const directoryTitles: Record<DirectoryTab, { create: string; list: string }> = {
+  users: { create: 'Новый пользователь', list: 'Список пользователей' },
+  groups: { create: 'Новая команда', list: 'Список команд' },
+  columns: { create: 'Новая колонка', list: 'Порядок колонок' },
+  tags: { create: 'Новый тег', list: 'Список тегов' },
+}
+const directoryTitle = computed(() => directoryTitles[tab.value as DirectoryTab])
 const board = useBoardStore()
 const allowCreation = ref(false),
   renameAllowCreation = ref(false)
@@ -179,8 +186,12 @@ async function saveRename() {
     <div class="container">
       <div v-if="error" class="notification is-danger" role="alert">{{ error }}</div>
       <SettingsLayout :labels="labels" :selected="tab" title="Настройки системы">
+        <h3 v-if="directoryTitle" id="directory-create-heading" class="title is-5">
+          {{ directoryTitle.create }}
+        </h3>
         <form
           v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'"
+          aria-labelledby="directory-create-heading"
           class="box"
           @submit.prevent="create"
         >
@@ -214,7 +225,14 @@ async function saveRename() {
             </div>
           </div>
         </form>
-        <div v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'" class="box">
+        <h3 v-if="directoryTitle" id="directory-list-heading" class="title is-5">
+          {{ directoryTitle.list }}
+        </h3>
+        <div
+          v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'"
+          class="box"
+          aria-labelledby="directory-list-heading"
+        >
           <template v-if="tab === 'users'">
             <article v-for="user in users" :key="user.id" class="media">
               <div class="media-left"><UserAvatar :user="user" :size="48" /></div>
