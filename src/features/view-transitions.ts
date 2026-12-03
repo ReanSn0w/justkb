@@ -44,7 +44,10 @@ export function installViewTransitions(router: Router) {
   let active:
     { transition: ViewTransition; finish: () => void; target: RouteLocationNormalized } | undefined
   let serial = 0
-  const positions = new Map<string, { x: number; y: number; board: number }>()
+  const positions = new Map<
+    string,
+    { x: number; y: number; board: number; columns: Record<string, number> }
+  >()
   const stop = () => {
     active?.finish()
     active?.transition.skipTransition()
@@ -83,6 +86,11 @@ export function installViewTransitions(router: Router) {
       x: window.scrollX,
       y: window.scrollY,
       board: document.querySelector('[data-board-scroll]')?.scrollLeft || 0,
+      columns: Object.fromEntries(
+        Array.from(document.querySelectorAll<HTMLElement>('[data-card-list][data-column-id]')).map(
+          (el) => [el.dataset.columnId!, el.scrollTop],
+        ),
+      ),
     })
     if (positions.size > 100) positions.delete(positions.keys().next().value!)
     if (!from.name || motion.matches || !document.startViewTransition) return
@@ -125,6 +133,8 @@ export function installViewTransitions(router: Router) {
     window.scrollTo(position?.x || 0, position?.y || 0)
     const board = document.querySelector('[data-board-scroll]')
     if (board) board.scrollLeft = position?.board || 0
+    for (const el of document.querySelectorAll<HTMLElement>('[data-card-list][data-column-id]'))
+      el.scrollTop = position?.columns[el.dataset.columnId!] || 0
     if (active?.target === to) mark(entityKey(to) || entityKey(from))
     if (active?.target === to) active.finish()
     document.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true })
