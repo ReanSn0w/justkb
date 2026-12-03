@@ -3,3 +3,6 @@ plans/
 dist/
 internal/frontend/dist/
 node_modules/
+
+# Standalone conversation mockup
+docs/mockups/

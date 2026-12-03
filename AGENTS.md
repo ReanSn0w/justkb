@@ -14,7 +14,7 @@
 - `cmd/jkb` — HTTP-сервер; `cmd/jkb-admin` — административный CLI; `cmd/jkb-migrate` — миграции.
 - `internal/*` — доменные сервисы, HTTP/MCP-адаптеры, SQLite и встроенный frontend.
 - `migrations` — версионируемые Goose-миграции.
-- `src` — Vue 3 + TypeScript + Pinia + Vue Router; UI опирается на Bulma.
+- `src` — Vue 3 + TypeScript + Pinia + Vue Router; UI использует собственные стили из `src/theme.css` и общие компоненты.
 - `plans` — активные планы; завершённые планы перемещаются в `plans/done`.
 
 ## Порядок работы
