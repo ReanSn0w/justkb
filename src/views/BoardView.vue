@@ -121,7 +121,11 @@ function initializeSorting() {
         group: 'board-cards',
         animation: 150,
         draggable: '[data-card-id]',
-        filter: 'a,button,select,input,[data-edit-card]',
+        filter: (event) =>
+          event.type.startsWith('touch') ||
+          ('pointerType' in event && event.pointerType === 'touch') ||
+          (event.target instanceof Element &&
+            Boolean(event.target.closest('a,button,select,input,[data-edit-card]'))),
         preventOnFilter: false,
         fallbackOnBody: true,
         swapThreshold: 0.65,

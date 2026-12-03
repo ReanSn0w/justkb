@@ -5,16 +5,17 @@ import { ApiError, cardsApi, directoryApi, epicsApi, type Card } from '../api'
 import BoardView from './BoardView.vue'
 
 const sortableState = vi.hoisted(() => ({
-  options: [] as Array<{ onEnd: (event: Record<string, unknown>) => void }>,
+  options: [] as Array<{
+    onEnd: (event: Record<string, unknown>) => void
+    filter: (event: Event) => boolean
+    preventOnFilter: boolean
+  }>,
   destroy: vi.fn(),
 }))
 
 vi.mock('sortablejs', () => ({
   default: class {
-    constructor(
-      _element: HTMLElement,
-      options: { onEnd: (event: Record<string, unknown>) => void },
-    ) {
+    constructor(_element: HTMLElement, options: (typeof sortableState.options)[number]) {
       sortableState.options.push(options)
     }
     destroy() {
@@ -192,6 +193,36 @@ describe('board', () => {
     expect(input.element.value).toBe('')
     expect(button.element.disabled).toBe(true)
     expect(button.classes()).not.toContain('is-primary')
+    wrapper.unmount()
+  })
+
+  it('rejects finger dragging without cancelling scrolling and preserves mouse controls', async () => {
+    const wrapper = await mountedBoard()
+    const options = sortableState.options[0]!
+    const tile = wrapper.get('[data-card-id="1"]').element
+    const touch = new Event('touchstart', { bubbles: true, cancelable: true })
+    tile.dispatchEvent(touch)
+    expect(options.filter(touch)).toBe(true)
+    expect(options.preventOnFilter).toBe(false)
+    expect(touch.defaultPrevented).toBe(false)
+
+    const pointer = new Event('pointerdown', { bubbles: true, cancelable: true })
+    Object.defineProperty(pointer, 'pointerType', { value: 'touch' })
+    tile.dispatchEvent(pointer)
+    expect(options.filter(pointer)).toBe(true)
+
+    const mouse = new MouseEvent('mousedown', { bubbles: true })
+    tile.dispatchEvent(mouse)
+    expect(options.filter(mouse)).toBe(false)
+    const mousePointer = new Event('pointerdown', { bubbles: true })
+    Object.defineProperty(mousePointer, 'pointerType', { value: 'mouse' })
+    tile.dispatchEvent(mousePointer)
+    expect(options.filter(mousePointer)).toBe(false)
+
+    const link = wrapper.get('[data-card-id="1"] a').element
+    link.dispatchEvent(mouse)
+    expect(options.filter(mouse)).toBe(true)
+    expect(cardsApi.move).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
