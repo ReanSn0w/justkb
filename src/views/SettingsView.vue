@@ -239,7 +239,7 @@ async function saveRename() {
         </BaseDialog>
         <div
           v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'"
-          class="box"
+          :class="['box', { 'settings-entity-list': tab !== 'columns' }]"
           aria-labelledby="directory-list-heading"
         >
           <template v-if="tab === 'users'">

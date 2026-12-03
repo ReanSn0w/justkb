@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
-import { tokensApi } from '../../api'
+import { tokensApi, type ApiToken } from '../../api'
 import TokenSettings from './TokenSettings.vue'
 
 vi.mock('../../api', async () => {
@@ -51,4 +51,48 @@ describe('token settings', () => {
       .trigger('click')
     expect(wrapper.text()).not.toContain('jkb_pat_secret')
   })
+})
+
+it('shows only active tokens by default and reveals inactive tokens without deleting them', async () => {
+  const base = {
+    token_prefix: 'test',
+    scopes: ['cards:read'] as ApiToken['scopes'],
+    created_at: '',
+    updated_at: '',
+  }
+  const active = { ...base, id: 'active', name: 'Active token' }
+  const revoked = {
+    ...base,
+    id: 'revoked',
+    name: 'Revoked token',
+    revoked_at: '2020-01-01T00:00:00Z',
+  }
+  const expired = {
+    ...base,
+    id: 'expired',
+    name: 'Expired token',
+    expires_at: '2020-01-01T00:00:00Z',
+  }
+  vi.mocked(tokensApi.list).mockResolvedValue({
+    items: [active, revoked, expired],
+    next_cursor: null,
+  })
+  const wrapper = mount(TokenSettings, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  expect(wrapper.findAll('.token-list article')).toHaveLength(1)
+  expect(wrapper.get('.token-list article').text()).toContain('Active token')
+  await wrapper.get('[role=switch]').setValue(true)
+  expect(wrapper.findAll('.token-list article')).toHaveLength(3)
+  expect(wrapper.get('.token-list').text()).toContain('отозван')
+  expect(wrapper.get('.token-list').text()).toContain('истёк')
+  await wrapper.get('[role=switch]').setValue(false)
+  expect(wrapper.findAll('.token-list article')).toHaveLength(1)
+  wrapper.unmount()
+  vi.mocked(tokensApi.list).mockResolvedValue({ items: [revoked], next_cursor: null })
+  const empty = mount(TokenSettings, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  expect(empty.get('.token-list').text()).toContain('Активных токенов пока нет.')
+  await empty.get('[role=switch]').setValue(true)
+  expect(empty.findAll('.token-list article')).toHaveLength(1)
+  empty.unmount()
 })

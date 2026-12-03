@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { palette, colorFamily, labelStyle } from './palette'
+import { palette, colorFamily, labelStyle, swatchStyle } from './palette'
 import { contrastRatio } from './color'
 it('has fourteen stable families with readable themed roles', () => {
   expect(palette).toHaveLength(14)
@@ -18,4 +18,10 @@ it('has fourteen stable families with readable themed roles', () => {
 it('does not approximate or rewrite legacy values', () => {
   expect(colorFamily('#275da9')).toBeUndefined()
   expect(labelStyle('#123456')).toEqual({ backgroundColor: '#123456', color: '#FFFFFF' })
+})
+
+it('previews the exact label fill and text for every family and legacy value', () => {
+  for (const value of [...palette.map((f) => f.light.accent), '#123456']) {
+    expect(swatchStyle(value)).toEqual(labelStyle(value))
+  }
 })

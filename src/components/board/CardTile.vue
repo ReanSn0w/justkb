@@ -31,13 +31,10 @@ function move(event: Event, close: () => void) {
 <template>
   <article class="card mb-4" tabindex="0" :aria-label="`JKB-${card.number}: ${card.title}`">
     <div class="card-content p-4">
-      <div class="is-flex is-justify-content-space-between is-align-items-flex-start">
-        <RouterLink class="card-title-link" :to="cardURL(card.id)">
-          <p class="is-size-7 has-text-grey mb-2">JKB-{{ card.number }}</p>
-          <p :data-transition-key="`card-${card.id}`" class="has-text-weight-semibold">
-            {{ card.title }}
-          </p>
-        </RouterLink>
+      <div class="card-heading-row">
+        <RouterLink class="card-number is-size-7 has-text-grey" :to="cardURL(card.id)"
+          >JKB-{{ card.number }}</RouterLink
+        >
         <RouterLink
           :to="cardURL(card.id, true)"
           class="button is-small is-flex-shrink-0 ml-2 is-hidden-mobile"
@@ -123,6 +120,12 @@ function move(event: Event, close: () => void) {
           </template>
         </ActionMenu>
       </div>
+      <RouterLink
+        class="card-title-link has-text-weight-semibold"
+        :to="cardURL(card.id)"
+        :data-transition-key="`card-${card.id}`"
+        >{{ card.title }}</RouterLink
+      >
       <p v-if="card.epic" class="card-project mt-3">
         <ColorTag :color="card.epic.color">{{ card.epic.name }}</ColorTag>
       </p>
@@ -149,7 +152,17 @@ function move(event: Event, close: () => void) {
 </template>
 
 <style scoped>
+.card-heading-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.card-number {
+  margin-right: auto;
+  min-width: 0;
+}
 .card-title-link {
+  display: block;
   min-width: 0;
   overflow-wrap: anywhere;
 }

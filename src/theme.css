@@ -405,6 +405,12 @@ hr {
   flex: 1;
   min-width: 0;
 }
+.settings-entity-list > .media + .media {
+  margin-top: 24px;
+}
+.settings-entity-list > .media {
+  align-items: center;
+}
 .settings-label-row {
   align-items: center;
 }
@@ -471,11 +477,11 @@ hr {
   border-radius: 8px;
 }
 .progress::-webkit-progress-value {
-  background: var(--j-accent);
+  background: var(--progress-color, var(--j-accent));
   border-radius: 8px;
 }
 .progress::-moz-progress-bar {
-  background: var(--j-accent);
+  background: var(--progress-color, var(--j-accent));
 }
 .modal {
   position: fixed;
