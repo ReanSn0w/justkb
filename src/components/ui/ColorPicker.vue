@@ -133,7 +133,6 @@ onBeforeUnmount(() => close(false))
         role="option"
         :aria-selected="option.value.toLowerCase() === modelValue.toLowerCase()"
         :aria-label="option.name"
-        :title="option.name"
         :tabindex="index === active ? 0 : -1"
         :class="['color-picker-option', { 'color-picker-legacy': !family && index === 0 }]"
         @focus="active = index"
@@ -156,7 +155,6 @@ onBeforeUnmount(() => close(false))
             /></svg
         ></span>
         <span v-if="!family && index === 0">Текущий цвет</span>
-        <span v-else class="color-picker-tooltip">{{ option.name }}</span>
       </button>
     </div>
   </div>
@@ -230,23 +228,6 @@ onBeforeUnmount(() => close(false))
   justify-content: flex-start;
   gap: 12px;
   margin-bottom: 10px;
-}
-.color-picker-tooltip {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-  bottom: 100%;
-  background: var(--j-ink);
-  color: var(--j-surface);
-  padding: 3px 7px;
-  border-radius: 6px;
-  font-size: 12px;
-  z-index: 1;
-}
-.color-picker-option:hover .color-picker-tooltip,
-.color-picker-option:focus .color-picker-tooltip {
-  opacity: 1;
-  bottom: 0;
 }
 @media (max-width: 377px) {
   .color-picker-panel {
