@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import ActionMenu from '../ui/ActionMenu.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBoardStore } from '../../stores/board'
@@ -7,6 +8,7 @@ import type { Card } from '../../api'
 import UserAvatar from '../user/UserAvatar.vue'
 import ColorTag from '../ui/ColorTag.vue'
 defineProps<{ card: Card }>()
+const desktop = useMediaQuery('(min-width: 769px)')
 const route = useRoute()
 const router = useRouter()
 const board = useBoardStore()
@@ -57,11 +59,59 @@ function move(event: Event, close: () => void) {
             <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z" />
           </svg>
         </RouterLink>
-        <ActionMenu :label="`Действия карточки JKB-${card.number}`">
-          <template #default="{ close }">
-            <RouterLink class="is-hidden-tablet" :to="cardURL(card.id, true)" @click="close"
-              >Редактировать</RouterLink
+        <ActionMenu
+          :label="`${desktop ? 'Переместить карточку' : 'Действия карточки'} JKB-${card.number}`"
+        >
+          <template #trigger>
+            <svg
+              class="is-hidden-mobile"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
+              <title>Переместить карточку</title>
+              <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />
+            </svg>
+            <svg
+              class="is-hidden-tablet"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+              fill="currentColor"
+            >
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </template>
+          <template #default="{ close }">
+            <RouterLink
+              class="button is-primary is-hidden-tablet card-menu-edit"
+              :to="cardURL(card.id, true)"
+              @click="close"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z" />
+              </svg>
+              Редактировать
+            </RouterLink>
             <label class="label" :for="`move-${card.id}`">Переместить в…</label>
             <div class="select">
               <select :id="`move-${card.id}`" :value="card.column_id" @change="move($event, close)">
@@ -100,5 +150,16 @@ function move(event: Event, close: () => void) {
 .card-title-link {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.card-menu-edit {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.card-menu-edit svg {
+  display: block;
+  flex-shrink: 0;
+}
+.action-menu {
+  margin-left: 8px;
 }
 </style>

@@ -126,7 +126,8 @@ async function savePassword() {
     <div class="container">
       <SettingsLayout :labels="labels" :selected="tab" title="Настройки профиля">
         <div v-if="tab === 'profile'" class="profile-forms">
-          <form class="box" @submit.prevent="saveProfile">
+          <h3 id="profile-details-heading" class="title is-5">Имя и аватар</h3>
+          <form class="box" aria-labelledby="profile-details-heading" @submit.prevent="saveProfile">
             <article class="media">
               <div class="media-left">
                 <UserAvatar :user="session.user" :size="96" />
@@ -225,9 +226,6 @@ async function savePassword() {
 </template>
 
 <style scoped>
-.profile-forms {
-  max-width: 800px;
-}
 .avatar-actions {
   display: flex;
   flex-wrap: wrap;

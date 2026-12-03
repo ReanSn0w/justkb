@@ -144,12 +144,18 @@ async function cancelEdit() {
       <StatusState v-if="loading" title="Загружаем проект…" tone="loading" />
       <StatusState v-else-if="!epic" :title="error" tone="error" />
       <template v-else>
-        <header :class="['level', { 'editor-toolbar': editing }]">
+        <header :class="['level detail-toolbar', { 'editor-toolbar': editing }]">
           <div class="level-left">
             <button class="button" @click="editing ? cancelEdit() : router.push(returnTo)">
               {{ editing ? 'Отмена' : returnTo.startsWith('/archive') ? '← Архив' : '← Проекты' }}
             </button>
           </div>
+          <h1
+            class="title is-5 mb-0"
+            :data-transition-key="editing ? undefined : `project-${epic.id}`"
+          >
+            {{ editing ? 'Редактировать проект' : epic.name }}
+          </h1>
           <div class="level-right">
             <BaseButton v-if="epic.is_archived && isAdmin" @click="toggleArchive"
               >Восстановить</BaseButton
@@ -158,7 +164,7 @@ async function cancelEdit() {
               <BaseButton tone="quiet" @click="toggleArchive">
                 {{ epic.is_archived ? 'Восстановить' : 'В архив' }}
               </BaseButton>
-              <BaseButton @click="save">Сохранить</BaseButton>
+              <BaseButton type="submit" form="project-edit-form">Сохранить</BaseButton>
             </div>
             <BaseButton
               v-else-if="isAdmin && !epic.is_archived"
@@ -172,17 +178,23 @@ async function cancelEdit() {
 
         <div :class="['columns is-variable is-5', { 'project-editor': editing }]">
           <div class="column is-two-thirds">
-            <form v-if="editing" class="box" @submit.prevent="save">
-              <BaseField label="Название">
+            <form v-if="editing" id="project-edit-form" class="box" @submit.prevent="save">
+              <BaseField label="Название" for-id="project-name">
                 <input
+                  id="project-name"
                   :data-transition-key="`project-${epic.id}`"
                   v-model.trim="epic.name"
                   class="input"
                   required
                 />
               </BaseField>
-              <BaseField label="Описание">
-                <textarea v-model="epic.description" class="textarea" rows="14" />
+              <BaseField label="Описание" for-id="project-description">
+                <textarea
+                  id="project-description"
+                  v-model="epic.description"
+                  class="textarea"
+                  rows="8"
+                />
               </BaseField>
               <AttachmentPanel
                 :entity-id="epic.id"
@@ -192,9 +204,17 @@ async function cancelEdit() {
               />
             </form>
             <div v-else class="box">
-              <h1 :data-transition-key="`project-${epic.id}`" class="title">{{ epic.name }}</h1>
               <div v-if="epic.description" class="content" v-html="html"></div>
               <StatusState v-else title="Описание пока не добавлено" />
+              <AttachmentPanel
+                v-if="epic.attachments?.length"
+                class="mt-5"
+                :entity-id="epic.id"
+                entity-type="epic"
+                :attachments="epic.attachments || []"
+                readonly
+                @change="epic.attachments = $event"
+              />
             </div>
 
             <CommentPanel
@@ -249,15 +269,6 @@ async function cancelEdit() {
                 >Посмотреть карточки в архиве</RouterLink
               >
               <StatusState v-else-if="!cards.length" title="Активных задач на доске нет" />
-            </aside>
-            <aside class="box">
-              <AttachmentPanel
-                :entity-id="epic.id"
-                entity-type="epic"
-                :attachments="epic.attachments || []"
-                :readonly="!editing"
-                @change="epic.attachments = $event"
-              />
             </aside>
           </div>
         </div>

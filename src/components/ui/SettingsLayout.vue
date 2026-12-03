@@ -20,8 +20,9 @@ function back() {
 </script>
 <template>
   <div class="settings-layout">
+    <h1 v-if="!mobile" class="title is-4 settings-page-title">{{ title }}</h1>
     <nav v-if="!mobile || !hasSelection" class="settings-navigation" :aria-label="title">
-      <h1 class="title is-5">{{ title }}</h1>
+      <h1 v-if="mobile" class="title is-5">{{ title }}</h1>
       <button
         v-for="(label, key) in labels"
         :key="key"
@@ -33,8 +34,13 @@ function back() {
       </button>
     </nav>
     <div v-if="!mobile || hasSelection" class="settings-content">
-      <button v-if="mobile" class="button mb-4" @click="back">← Все разделы</button>
-      <h2 class="title is-5">{{ labels[selected] }}</h2>
+      <div v-if="mobile" class="settings-section-bar">
+        <button class="button" aria-label="Все разделы" title="Все разделы" @click="back">
+          <span aria-hidden="true">←</span><span class="settings-back-label">Все разделы</span>
+        </button>
+        <h2 class="settings-section-name">{{ labels[selected] }}</h2>
+      </div>
+      <h2 v-else class="is-sr-only">{{ labels[selected] }}</h2>
       <slot />
     </div>
   </div>

@@ -124,6 +124,35 @@ describe('settings directories', () => {
     wrapper.unmount()
   })
 
+  it('keeps a failed creation in the dialog and resets it after cancellation', async () => {
+    await router.push('/settings?tab=groups')
+    vi.mocked(directoryApi.createGroup).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = mount(SettingsView, {
+      attachTo: document.body,
+      global: { plugins: [createPinia(), router] },
+    })
+    await flushPromises()
+    await wrapper.get('.settings-block-header button').trigger('click')
+    await wrapper.get('#directory-create input').setValue('Команда')
+    expect(
+      (
+        await axe.run(wrapper.get('.modal').element, {
+          rules: { 'color-contrast': { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([])
+    await wrapper.get('#directory-create').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('.modal [role="alert"]').text()).toContain('Не удалось создать')
+    expect(wrapper.get<HTMLInputElement>('#directory-create input').element.value).toBe('Команда')
+    await wrapper.get('.modal').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.modal').exists()).toBe(false)
+    await wrapper.get('.settings-block-header button').trigger('click')
+    expect(wrapper.get<HTMLInputElement>('#directory-create input').element.value).toBe('')
+    expect(wrapper.find('.modal [role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it.each([
     ['Команды', 'createGroup'],
     ['Теги', 'createTag'],
@@ -136,9 +165,11 @@ describe('settings directories', () => {
       .find((item) => item.text() === tabName)!
       .trigger('click')
     await flushPromises()
-    await wrapper.get('form.box input:not([type="color"])').setValue('Новая запись')
-    await wrapper.get('form.box input[type="color"]').setValue('#123456')
-    await wrapper.get('form.box').trigger('submit')
+    expect(wrapper.find('#directory-create').exists()).toBe(false)
+    await wrapper.get('.settings-block-header button').trigger('click')
+    await wrapper.get('#directory-create input:not([type="color"])').setValue('Новая запись')
+    await wrapper.get('#directory-create input[type="color"]').setValue('#123456')
+    await wrapper.get('#directory-create').trigger('submit')
     await flushPromises()
 
     expect(directoryApi[methodName]).toHaveBeenCalledWith({

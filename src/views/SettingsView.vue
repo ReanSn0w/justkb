@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import UserDialog from '../components/admin/UserDialog.vue'
 import SettingsLayout from '../components/ui/SettingsLayout.vue'
 import { useRoute } from 'vue-router'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { ApiError, directoryApi, type BoardColumn, type Group, type Tag, type User } from '../api'
 import BaseDialog from '../components/ui/BaseDialog.vue'
@@ -20,12 +21,12 @@ type RenameKind = Exclude<DirectoryTab, 'users'>
 type RenameItem = Group | BoardColumn | Tag
 const labels: Record<Tab, string> = {
   users: 'Пользователи',
-  bots: 'Боты',
-  groups: 'Команды',
   columns: 'Колонки',
+  groups: 'Команды',
   tags: 'Теги',
-  backup: 'Резервные копии',
+  bots: 'Боты',
   archive: 'Архивация',
+  backup: 'Резервные копии',
 }
 const route = useRoute()
 const tab = computed<Tab>(() =>
@@ -57,6 +58,33 @@ const users = ref<User[]>([]),
   renameBusy = ref(false),
   renameInput = ref<HTMLInputElement | null>(null),
   toasts = useToastStore()
+const creating = ref(false)
+const createBusy = ref(false)
+const createError = ref('')
+const userDialogOpen = ref(false)
+const editingUser = ref<User | null>(null)
+function editUser(user: User | null) {
+  editingUser.value = user
+  userDialogOpen.value = true
+}
+function startCreate() {
+  if (tab.value === 'users') {
+    editUser(null)
+    return
+  }
+  name.value = ''
+  color.value = '#00d1b2'
+  allowCreation.value = false
+  createError.value = ''
+  creating.value = true
+}
+function closeCreate() {
+  if (!createBusy.value) creating.value = false
+}
+watch(tab, () => {
+  creating.value = false
+  userDialogOpen.value = false
+})
 async function load() {
   try {
     const [u, g, c, t] = await Promise.all([
@@ -79,52 +107,26 @@ async function load() {
 }
 onMounted(load)
 async function create() {
-  if (!name.value.trim()) return
+  if (createBusy.value || !name.value.trim()) return
+  createBusy.value = true
+  createError.value = ''
+  const kind = tab.value
   const data = { name: name.value.trim(), color: color.value }
   try {
-    if (tab.value === 'users')
-      await directoryApi.createUser({
-        username: name.value.trim(),
-        display_name: name.value.trim(),
-        role: 'member',
-        password: crypto.randomUUID(),
-      })
-    else if (tab.value === 'groups') await directoryApi.createGroup(data)
-    else if (tab.value === 'columns')
+    if (kind === 'groups') await directoryApi.createGroup(data)
+    else if (kind === 'columns')
       await directoryApi.createColumn({ name: data.name, allow_card_creation: allowCreation.value })
     else await directoryApi.createTag(data)
+    creating.value = false
     name.value = ''
     allowCreation.value = false
     await load()
     toasts.show('Справочник обновлён')
   } catch {
-    error.value = 'Не удалось создать запись'
+    createError.value = 'Не удалось создать запись'
+  } finally {
+    createBusy.value = false
   }
-}
-async function patchUser(user: User, patch: unknown) {
-  await directoryApi.updateUser(user.id, {
-    display_name: user.display_name,
-    email: user.email || '',
-    role: user.role,
-    is_active: user.is_active,
-    ...(patch as Record<string, unknown>),
-  })
-  await load()
-}
-async function password(user: User) {
-  const value = prompt(`Новый пароль для ${user.display_name}`)
-  if (value) await directoryApi.setUserPassword(user.id, value)
-}
-async function membership(user: User) {
-  const value = prompt('UUID команд через запятую', (user.group_ids || []).join(','))
-  if (value !== null)
-    await directoryApi.setUserGroups(
-      user.id,
-      value
-        .split(',')
-        .map((x) => x.trim())
-        .filter(Boolean),
-    )
 }
 async function moveColumn(index: number, delta: number) {
   const next = [...columns.value],
@@ -186,48 +188,59 @@ async function saveRename() {
     <div class="container">
       <div v-if="error" class="notification is-danger" role="alert">{{ error }}</div>
       <SettingsLayout :labels="labels" :selected="tab" title="Настройки системы">
-        <h3 v-if="directoryTitle" id="directory-create-heading" class="title is-5">
-          {{ directoryTitle.create }}
-        </h3>
-        <form
-          v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'"
-          aria-labelledby="directory-create-heading"
-          class="box"
-          @submit.prevent="create"
+        <div v-if="directoryTitle" class="settings-block-header">
+          <h3 id="directory-list-heading" class="title is-5">{{ directoryTitle.list }}</h3>
+          <BaseButton @click="startCreate">{{ directoryTitle.create }}</BaseButton>
+        </div>
+        <BaseDialog
+          v-if="directoryTitle"
+          :open="creating"
+          :title="directoryTitle.create"
+          @close="closeCreate"
         >
-          <div class="columns is-align-items-flex-end">
-            <div class="column">
-              <BaseField :label="tab === 'users' ? 'Имя/логин' : 'Название'">
-                <input v-model.trim="name" class="input" required />
-              </BaseField>
+          <form id="directory-create" @submit.prevent="create">
+            <div v-if="createError" class="notification is-danger" role="alert">
+              {{ createError }}
             </div>
-            <div v-if="['groups', 'tags'].includes(tab)" class="column is-one-quarter">
-              <BaseField label="Цвет">
-                <input v-model="color" class="input" type="color" />
-              </BaseField>
-            </div>
-            <div v-if="tab === 'columns'" class="column">
+            <BaseField :label="tab === 'users' ? 'Имя/логин' : 'Название'">
+              <input
+                v-model.trim="name"
+                :aria-label="tab === 'users' ? 'Имя/логин' : 'Название'"
+                class="input"
+                required
+                :disabled="createBusy"
+              />
+            </BaseField>
+            <BaseField v-if="['groups', 'tags'].includes(tab)" label="Цвет">
+              <input
+                v-model="color"
+                aria-label="Цвет"
+                class="input"
+                type="color"
+                :disabled="createBusy"
+              />
+            </BaseField>
+            <template v-if="tab === 'columns'">
               <label class="checkbox"
                 ><input
                   v-model="allowCreation"
                   type="checkbox"
                   role="switch"
                   :aria-checked="allowCreation"
+                  :disabled="createBusy"
                 />
                 Разрешать создание карточек</label
               >
               <p class="help">Перемещение существующих карточек остаётся доступным.</p>
-            </div>
-            <div class="column is-narrow">
-              <div class="field">
-                <div class="control"><BaseButton type="submit">Добавить</BaseButton></div>
-              </div>
-            </div>
-          </div>
-        </form>
-        <h3 v-if="directoryTitle" id="directory-list-heading" class="title is-5">
-          {{ directoryTitle.list }}
-        </h3>
+            </template>
+          </form>
+          <template #actions>
+            <BaseButton type="submit" form="directory-create" :disabled="createBusy || !name.trim()"
+              >Добавить</BaseButton
+            >
+            <BaseButton tone="quiet" :disabled="createBusy" @click="closeCreate">Отмена</BaseButton>
+          </template>
+        </BaseDialog>
         <div
           v-if="tab !== 'backup' && tab !== 'archive' && tab !== 'bots'"
           class="box"
@@ -243,34 +256,20 @@ async function saveRename() {
                     <span v-if="user.account_type === 'bot'" class="tag">Бот</span>
                     <br />
                     <small>
-                      @{{ user.username }} · {{ user.role }} ·
+                      @{{ user.username }} ·
+                      {{ user.role === 'admin' ? 'Администратор' : 'Участник' }} ·
                       {{ user.is_active ? 'активен' : 'отключён' }}
                     </small>
                   </p>
                 </div>
               </div>
               <div class="media-right">
-                <div class="buttons are-small">
-                  <button
-                    v-if="user.account_type !== 'bot'"
-                    class="button"
-                    @click="patchUser(user, { role: user.role === 'admin' ? 'member' : 'admin' })"
-                  >
-                    Сменить роль
-                  </button>
-                  <button class="button" @click="patchUser(user, { is_active: !user.is_active })">
-                    {{ user.is_active ? 'Отключить' : 'Включить' }}
-                  </button>
-                  <button class="button" @click="membership(user)">Команды</button>
-                  <button v-if="user.account_type !== 'bot'" class="button" @click="password(user)">
-                    Пароль
-                  </button>
-                </div>
+                <button class="button is-small" @click="editUser(user)">Редактировать</button>
               </div>
             </article>
           </template>
           <template v-else-if="tab === 'groups'">
-            <article v-for="item in groups" :key="item.id" class="media">
+            <article v-for="item in groups" :key="item.id" class="media settings-label-row">
               <div class="media-content">
                 <ColorTag :color="item.color">{{ item.name }}</ColorTag>
               </div>
@@ -282,7 +281,11 @@ async function saveRename() {
             </article>
           </template>
           <template v-else-if="tab === 'columns'">
-            <article v-for="(item, index) in columns" :key="item.id" class="media">
+            <article
+              v-for="(item, index) in columns"
+              :key="item.id"
+              class="media settings-column-row"
+            >
               <div class="media-content">
                 <strong>{{ item.name }}</strong>
                 <p class="help">
@@ -291,8 +294,22 @@ async function saveRename() {
               </div>
               <div class="media-right">
                 <div class="buttons are-small">
-                  <button class="button" @click="moveColumn(index, -1)">↑</button>
-                  <button class="button" @click="moveColumn(index, 1)">↓</button>
+                  <button
+                    class="button"
+                    :disabled="index === 0"
+                    :aria-label="`Поднять колонку ${item.name}`"
+                    @click="moveColumn(index, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="button"
+                    :disabled="index === columns.length - 1"
+                    :aria-label="`Опустить колонку ${item.name}`"
+                    @click="moveColumn(index, 1)"
+                  >
+                    ↓
+                  </button>
                   <button class="button" type="button" @click="startRename('columns', item)">
                     Редактировать
                   </button>
@@ -307,7 +324,7 @@ async function saveRename() {
             </article>
           </template>
           <template v-else-if="tab === 'tags'">
-            <article v-for="item in tags" :key="item.id" class="media">
+            <article v-for="item in tags" :key="item.id" class="media settings-label-row">
               <div class="media-content">
                 <ColorTag :color="item.color">{{ item.name }}</ColorTag>
               </div>
@@ -333,6 +350,13 @@ async function saveRename() {
         <BotSettings v-else-if="tab === 'bots'" />
         <ArchiveSettings v-else-if="tab === 'archive'" />
         <BackupSettings v-else />
+        <UserDialog
+          :open="userDialogOpen"
+          :user="editingUser"
+          :groups="groups"
+          @close="userDialogOpen = false"
+          @saved="load"
+        />
         <BaseDialog :open="!!renaming" title="Редактировать" @close="cancelRename">
           <form v-if="renaming" id="directory-edit" @submit.prevent="saveRename">
             <div v-if="renameError" class="notification is-danger" role="alert">

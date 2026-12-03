@@ -23,7 +23,7 @@ onClickOutside(root, () => {
       :aria-expanded="open"
       @click="open = !open"
     >
-      ⋯
+      <slot name="trigger">⋯</slot>
     </button>
     <div v-if="open" class="action-menu-popover" :aria-label="label"><slot :close="close" /></div>
   </div>

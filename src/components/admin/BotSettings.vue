@@ -9,6 +9,16 @@ import UserAvatar from '../user/UserAvatar.vue'
 const board = useBoardStore()
 const users = ref<User[]>([])
 const name = ref('')
+const creating = ref(false)
+const createError = ref('')
+function startCreate() {
+  name.value = ''
+  createError.value = ''
+  creating.value = true
+}
+function closeCreate() {
+  if (!busy.value) creating.value = false
+}
 const error = ref('')
 const busy = ref(false)
 const secret = ref('')
@@ -59,15 +69,16 @@ async function copy() {
 async function create() {
   if (busy.value || !name.value.trim()) return
   busy.value = true
-  error.value = ''
+  createError.value = ''
   try {
     const displayName = name.value.trim()
     const result = await botsApi.create(displayName)
+    creating.value = false
     showSecret(result.token.token, displayName)
     name.value = ''
     await load()
   } catch {
-    error.value =
+    createError.value =
       'Не удалось завершить создание. Обновите список: если бот создан, перевыпустите его токен.'
     await load().catch(() => undefined)
   } finally {
@@ -191,25 +202,35 @@ async function rotate() {
 <template>
   <div>
     <div v-if="error" class="notification is-danger" role="alert">{{ error }}</div>
-    <h3 id="new-bot-heading" class="title is-5">Новый бот</h3>
-    <form class="box" aria-labelledby="new-bot-heading" @submit.prevent="create">
-      <p class="mb-4">
-        Отдельный исполнитель для агента. Вход только через MCP; токен всегда разрешает чтение и
-        изменение карточек.
-      </p>
-      <label class="label" for="bot-name">Имя бота</label>
-      <input
-        id="bot-name"
-        v-model="name"
-        class="input mb-4"
-        maxlength="200"
-        required
-        :disabled="busy"
-        placeholder="Например, Агент разработки"
-      />
-      <BaseButton type="submit" :disabled="busy || !name.trim()">Создать бота</BaseButton>
-    </form>
-    <h3 id="bots-list-heading" class="title is-5">Аккаунты ботов</h3>
+    <div class="settings-block-header">
+      <h3 id="bots-list-heading" class="title is-5">Аккаунты ботов</h3>
+      <BaseButton :disabled="busy" @click="startCreate">Новый бот</BaseButton>
+    </div>
+    <BaseDialog :open="creating" title="Новый бот" @close="closeCreate">
+      <form id="bot-create" @submit.prevent="create">
+        <div v-if="createError" class="notification is-danger" role="alert">{{ createError }}</div>
+        <p class="caption mb-4">
+          Отдельный исполнитель для агента. Вход только через MCP; токен всегда разрешает чтение и
+          изменение карточек.
+        </p>
+        <label class="label" for="bot-name">Имя бота</label>
+        <input
+          id="bot-name"
+          v-model="name"
+          class="input"
+          maxlength="200"
+          required
+          :disabled="busy"
+          placeholder="Например, Агент разработки"
+        />
+      </form>
+      <template #actions>
+        <BaseButton type="submit" form="bot-create" :disabled="busy || !name.trim()"
+          >Создать бота</BaseButton
+        >
+        <BaseButton tone="quiet" :disabled="busy" @click="closeCreate">Отмена</BaseButton>
+      </template>
+    </BaseDialog>
     <section class="box" aria-labelledby="bots-list-heading">
       <p v-if="!users.length">Ботов пока нет.</p>
       <article v-for="user in users" :key="user.id" class="media">

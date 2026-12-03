@@ -30,6 +30,8 @@ it('opens a mobile section through URL and returns to the section list', async (
   expect(router.currentRoute.value.query).toEqual({ custom: 'keep', tab: 'columns' })
   await w.setProps({ selected: 'columns' })
   expect(w.text()).toContain('Содержимое')
+  expect(w.get('.settings-section-bar h2').text()).toBe('Колонки')
+  expect(w.get('.settings-section-bar button').text()).toContain('Все разделы')
   expect(
     (await axe.run(w.element, { rules: { 'color-contrast': { enabled: false } } })).violations,
   ).toEqual([])

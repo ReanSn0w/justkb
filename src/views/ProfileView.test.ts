@@ -18,6 +18,11 @@ it('combines profile and security and preserves old security links', async () =>
   expect(router.currentRoute.value.query).toEqual({ tab: 'profile', custom: 'keep' })
   expect(wrapper.findAll('.settings-link').map((b) => b.text())).toEqual(['Профиль', 'API-токены'])
   expect(wrapper.find('#display-name').exists()).toBe(true)
+  expect(wrapper.get('#profile-details-heading').text()).toBe('Имя и аватар')
+  expect(wrapper.get('#profile-details-heading').element.closest('.box')).toBeNull()
+  expect(
+    wrapper.find('form[aria-labelledby="profile-details-heading"] #display-name').exists(),
+  ).toBe(true)
   expect(wrapper.find('#current-password').exists()).toBe(true)
   expect(wrapper.find('.avatar-actions input[type=file]').exists()).toBe(true)
   expect(wrapper.findAll('.avatar-actions button').some((b) => b.text() === 'Загрузить')).toBe(true)

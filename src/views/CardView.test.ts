@@ -95,12 +95,27 @@ describe('card details layout', () => {
     wrapper.unmount()
   })
 
-  it('shows readonly attachments with the description and comments in view mode', async () => {
+  it('excludes selected tags and makes removed tags available again', async () => {
+    mockedRoute.name = 'card-edit'
+    const tag = { id: 'tag-1', name: 'Интерфейс', color: '#aabbcc', created_at: '', updated_at: '' }
+    useBoardStore().tags = [tag]
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('#card-tag-picker').setValue(tag.id)
+    expect(wrapper.get('#card-tag-picker').attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('#card-tag-picker option')).toHaveLength(1)
+    await wrapper.get('button[aria-label="Снять тег: Интерфейс"]').trigger('click')
+    expect(wrapper.get('#card-tag-picker').attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('#card-tag-picker option')).toHaveLength(2)
+    expect(wrapper.find('button[aria-label="Снять тег: Интерфейс"]').exists()).toBe(false)
+  })
+
+  it('hides empty attachments but keeps comments in view mode', async () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.get('header > .level-item .card-number').text()).toBe('JKB-1')
-    expect(wrapper.findAll('attachment-panel-stub')).toHaveLength(1)
+    expect(wrapper.get('header .detail-toolbar-title .card-number').text()).toBe('JKB-1')
+    expect(wrapper.findAll('attachment-panel-stub')).toHaveLength(0)
     expect(wrapper.find('comment-panel-stub').exists()).toBe(true)
   })
 

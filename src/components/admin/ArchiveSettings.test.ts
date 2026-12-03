@@ -49,6 +49,7 @@ it('requires preview and preserves draft on conflict', async () => {
   await flushPromises()
   expect(wrapper.text()).toContain('другим администратором')
   expect((wrapper.get('#archive-card-days').element as HTMLInputElement).value).toBe('3')
+  await wrapper.get('[aria-label="Автоматически архивировать карточки"]').setValue(true)
   await wrapper.get('#archive-card-days').setValue('7')
   await flushPromises()
   expect(wrapper.text()).not.toContain('карточек — 4')
@@ -60,5 +61,17 @@ it('has accessible controls', async () => {
     (await axe.run(wrapper.element, { rules: { 'color-contrast': { enabled: false } } }))
       .violations,
   ).toEqual([])
+  wrapper.unmount()
+})
+
+it('keeps disabled rule durations visible and enables them independently', async () => {
+  const wrapper = mount(ArchiveSettings)
+  await flushPromises()
+  expect(wrapper.get('#archive-card-days').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('#archive-project-days').attributes('disabled')).toBeDefined()
+  await wrapper.get('[aria-label="Автоматически архивировать карточки"]').setValue(true)
+  expect(wrapper.get('#archive-card-days').attributes('disabled')).toBeUndefined()
+  expect(wrapper.get('#archive-project-days').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('.archive-timing summary').text()).toBe('Как считается срок')
   wrapper.unmount()
 })

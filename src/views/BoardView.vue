@@ -213,7 +213,6 @@ async function keyboard(card: Card, target: string) {
             </div>
           </section>
         </div>
-        <div class="section py-0 pl-0 ml-4 is-flex-shrink-0" aria-hidden="true"></div>
       </div>
     </section>
   </div>

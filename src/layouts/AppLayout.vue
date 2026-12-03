@@ -80,7 +80,18 @@ async function logout() {
         :aria-expanded="menuOpen"
         @click="toggleMobileMenu"
       >
-        ☰
+        <svg
+          class="button-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
       </button>
       <RouterLink class="navbar-item title is-4 mb-0 has-text-primary" to="/" @click="closeMenus">
         {{ systemName }}
