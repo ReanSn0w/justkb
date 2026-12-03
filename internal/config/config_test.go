@@ -46,7 +46,7 @@ func TestIconColor(t *testing.T) {
 	for _, test := range []struct {
 		value, want string
 		invalid     bool
-	}{{"", "#2563EB", false}, {"  ", "#2563EB", false}, {" #ff00aA ", "#FF00AA", false}, {"red", "", true}, {"#123", "", true}, {"#GGGGGG", "", true}} {
+	}{{"", "sapphire", false}, {"  ", "sapphire", false}, {" #ff00aA ", "#FF00AA", false}, {"emerald", "emerald", false}, {" SAPPHIRE ", "sapphire", false}, {"red", "", true}, {"#123", "", true}, {"#GGGGGG", "", true}} {
 		t.Run(test.value, func(t *testing.T) {
 			t.Setenv("JKB_ICON_COLOR", test.value)
 			cfg, err := Load()
@@ -69,7 +69,7 @@ func TestUpgradeWithoutIconColor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.IconColor != "#2563EB" || cfg.SystemName != "Existing board" {
+	if cfg.IconColor != "sapphire" || cfg.SystemName != "Existing board" {
 		t.Fatalf("upgrade config: %+v", cfg)
 	}
 }

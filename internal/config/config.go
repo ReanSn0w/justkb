@@ -3,8 +3,8 @@ package config
 import (
 	"errors"
 	"fmt"
+	"github.com/ReanSn0w/justkb/internal/palette"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -28,7 +28,7 @@ func Load() (Config, error) {
 		DatabasePath:      envOrDefault("JKB_DATABASE_PATH", "./storage/jkb.sqlite"),
 		StoragePath:       envOrDefault("JKB_STORAGE_PATH", "./storage/files"),
 		SystemName:        envOrDefault("JKB_SYSTEM_NAME", "JKB"),
-		IconColor:         strings.ToUpper(envOrDefault("JKB_ICON_COLOR", "#2563EB")),
+		IconColor:         envOrDefault("JKB_ICON_COLOR", "sapphire"),
 		PublicURL:         strings.TrimRight(strings.TrimSpace(os.Getenv("JKB_PUBLIC_URL")), "/"),
 		CookieSecure:      true,
 		AttachmentMaxSize: 25 << 20,
@@ -57,9 +57,11 @@ func Load() (Config, error) {
 		cfg.AttachmentMaxSize = value
 	}
 
-	if !regexp.MustCompile(`^#[0-9A-F]{6}$`).MatchString(cfg.IconColor) {
-		return Config{}, errors.New("JKB_ICON_COLOR must be #RRGGBB")
+	normalizedColor, validColor := palette.Normalize(cfg.IconColor)
+	if !validColor {
+		return Config{}, errors.New("JKB_ICON_COLOR must be a palette key or #RRGGBB")
 	}
+	cfg.IconColor = normalizedColor
 	if cfg.DatabasePath == "" {
 		return Config{}, errors.New("JKB_DATABASE_PATH is required")
 	}
