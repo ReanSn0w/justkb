@@ -1,0 +1,78 @@
+<div id="jkb-palette-preview">
+  <div class="viz-row"><h3>Палитра · первый вариант</h3><span class="text-small text-muted">14 семейств</span></div>
+  <div class="viz-grid palette-choices" aria-label="Цветовые семейства"></div>
+  <div class="selection" aria-live="polite"></div>
+  <div class="examples">
+    <section class="example light" aria-label="Пример светлой темы">
+      <p class="theme-label">Светлая тема</p>
+      <div class="sample-brand"><span class="app-icon">J</span><strong class="wordmark">JKB</strong><span class="favicon">J</span></div>
+      <div class="sample-project"><span class="project-icon">П</span><strong>Новый интерфейс</strong></div>
+      <div class="sample-tags"><span class="sample-tag">Разработка</span><span class="sample-tag">Интерфейс</span></div>
+    </section>
+    <section class="example dark" aria-label="Пример тёмной темы">
+      <p class="theme-label">Тёмная тема</p>
+      <div class="sample-brand"><span class="app-icon">J</span><strong class="wordmark">JKB</strong><span class="favicon">J</span></div>
+      <div class="sample-project"><span class="project-icon">П</span><strong>Новый интерфейс</strong></div>
+      <div class="sample-tags"><span class="sample-tag">Разработка</span><span class="sample-tag">Интерфейс</span></div>
+    </section>
+  </div>
+</div>
+<style>
+#jkb-palette-preview {color:var(--foreground);display:grid;gap:calc(var(--font-size-base)*1.25)}
+#jkb-palette-preview .palette-choices {grid-template-columns:repeat(3,minmax(0,1fr))}
+#jkb-palette-preview .choice-content {display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
+#jkb-palette-preview .swatch {display:block;width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(90deg,var(--swatch-light) 50%,var(--swatch-dark) 50%)}
+#jkb-palette-preview .selection {font-weight:500}
+#jkb-palette-preview .examples {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#jkb-palette-preview .example {padding:22px;border-radius:18px;display:grid;gap:22px}
+#jkb-palette-preview .light {background:#e8eef6;color:#20334b;--sample-surface:#fff;--muted-sample:#53677d;--accent:var(--light-accent);--soft:var(--light-soft);--label:var(--light-ink);--on-accent:#fff}
+#jkb-palette-preview .dark {background:#141d29;color:#e8eff7;--sample-surface:#202c3b;--muted-sample:#b0c0d1;--accent:var(--dark-accent);--soft:var(--dark-soft);--label:var(--dark-ink);--on-accent:#141d29}
+#jkb-palette-preview .theme-label {color:var(--muted-sample)}
+#jkb-palette-preview .sample-brand {display:flex;align-items:center;gap:14px}
+#jkb-palette-preview .app-icon {width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:500}
+#jkb-palette-preview .wordmark {color:var(--accent);font-weight:500}
+#jkb-palette-preview .favicon {margin-left:auto;width:20px;height:20px;border-radius:5px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+#jkb-palette-preview .sample-project {display:flex;align-items:center;gap:12px;padding:16px;background:var(--sample-surface);border-radius:12px}
+#jkb-palette-preview .project-icon {display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:var(--label);background:var(--soft);flex-shrink:0}
+#jkb-palette-preview .sample-project strong {font-weight:500}
+#jkb-palette-preview .sample-tags {display:flex;gap:8px;flex-wrap:wrap}
+#jkb-palette-preview .sample-tag {padding:5px 10px;border-radius:8px;background:var(--soft);color:var(--label)}
+@media(max-width:540px) {#jkb-palette-preview .palette-choices {grid-template-columns:repeat(2,minmax(0,1fr))} #jkb-palette-preview .examples {grid-template-columns:1fr}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('jkb-palette-preview');
+ const colors=[
+ ['Сапфир','sapphire','#275da8','#dce8f8','#244c80','#9ac1fa','#243c5a','#b9d5ff'],
+ ['Лазурь','azure','#166b91','#d8edf7','#205873','#82c9ee','#203f50','#afe1fa'],
+ ['Бирюза','teal','#176e70','#d8eeeb','#205b59','#80d0c8','#213f40','#a6e4dc'],
+ ['Изумруд','emerald','#267047','#deefe3','#285b3a','#8bd3a5','#263f32','#b3e7c3'],
+ ['Шалфей','sage','#607344','#e9eedc','#4d5d37','#b4c88c','#363e2a','#d0dfb0'],
+ ['Олива','olive','#77702e','#f0ecd1','#635c27','#cfc17a','#423d26','#e7dba4'],
+ ['Янтарь','amber','#946216','#f8ebce','#785217','#e7bc73','#493b24','#f3d59f'],
+ ['Терракота','terracotta','#a65332','#f7e3d9','#80432d','#eca386','#4b332c','#f5c2aa'],
+ ['Коралл','coral','#b2474c','#fae1e1','#893c43','#f09da2','#4c2f38','#f9c0c4'],
+ ['Роза','rose','#a84470','#f5dfeb','#803957','#e9a0be','#472f42','#f3c2d7'],
+ ['Слива','plum','#86518d','#eddfef','#683f70','#cfa5db','#3c3049','#e4c4ed'],
+ ['Лаванда','lavender','#6d5aa8','#e7e2f5','#554583','#b9aaf0','#34334f','#d4caf9'],
+ ['Индиго','indigo','#4f61a3','#e1e7f7','#3f4e82','#a7b8ef','#2d3853','#c8d3fa'],
+ ['Графит','graphite','#586779','#e4e9ee','#475665','#afbdce','#323e4b','#d0dae7']
+ ];
+ const grid=root.querySelector('.palette-choices');
+ function select(index){
+  const c=colors[index];
+  ['light-accent','light-soft','light-ink','dark-accent','dark-soft','dark-ink'].forEach((key,i)=>root.style.setProperty('--'+key,c[i+2]));
+  root.querySelector('.selection').textContent=String(index+1).padStart(2,'0')+' · '+c[0]+' / '+c[1];
+  grid.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ }
+ colors.forEach((c,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='btn viz-tile';
+  b.setAttribute('aria-label',String(i+1).padStart(2,'0')+' '+c[0]);
+  const content=document.createElement('span');content.className='choice-content';
+  const swatch=document.createElement('span');swatch.className='swatch';swatch.setAttribute('aria-hidden','true');swatch.style.setProperty('--swatch-light',c[2]);swatch.style.setProperty('--swatch-dark',c[5]);
+  const label=document.createElement('span');label.textContent=String(i+1).padStart(2,'0')+' · '+c[0];
+  content.append(swatch,label);b.append(content);b.addEventListener('click',()=>select(i));grid.append(b);
+ });
+ select(0);
+})();
+</script>
