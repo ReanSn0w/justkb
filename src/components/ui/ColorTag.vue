@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { contrastTextColor } from '../../features/color'
+import { labelStyle } from '../../features/palette'
 
 const props = withDefaults(
   defineProps<{ color: string; as?: 'span' | 'button'; selected?: boolean }>(),
   { as: 'span', selected: false },
 )
-const style = computed(() => ({
-  backgroundColor: props.color,
-  color: contrastTextColor(props.color),
-}))
+const style = computed(() => labelStyle(props.color))
 </script>
 
 <template>

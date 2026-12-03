@@ -19,8 +19,8 @@ defineProps<{ card: Card; columnName: string }>()
       <div>
         <dt class="has-text-grey is-size-7">Проект</dt>
         <dd>
-          <RouterLink v-if="card.epic" class="tag is-link" :to="`/projects/${card.epic.id}`">
-            {{ card.epic.name }}
+          <RouterLink v-if="card.epic" :to="`/projects/${card.epic.id}`">
+            <ColorTag :color="card.epic.color">{{ card.epic.name }}</ColorTag>
           </RouterLink>
           <span v-else>Не указан</span>
         </dd>

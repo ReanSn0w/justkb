@@ -5,6 +5,7 @@ import { cardsApi, directoryApi, epicsApi, type BoardColumn, type Card, type Epi
 import AttachmentPanel from '../components/card/AttachmentPanel.vue'
 import CommentPanel from '../components/comments/CommentPanel.vue'
 import BaseButton from '../components/ui/BaseButton.vue'
+import ColorPicker from '../components/ui/ColorPicker.vue'
 import BaseField from '../components/ui/BaseField.vue'
 import StatusState from '../components/ui/StatusState.vue'
 import { prepared } from '../features/view-transitions'
@@ -188,6 +189,7 @@ async function cancelEdit() {
                   required
                 />
               </BaseField>
+              <BaseField label="Цвет"><ColorPicker v-model="epic.color" /></BaseField>
               <BaseField label="Описание" for-id="project-description">
                 <textarea
                   id="project-description"
