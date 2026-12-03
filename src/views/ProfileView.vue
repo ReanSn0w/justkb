@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import SettingsLayout from '../components/ui/SettingsLayout.vue'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { authApi } from '../api'
 import TokenSettings from '../components/user/TokenSettings.vue'
 import UserAvatar from '../components/user/UserAvatar.vue'
@@ -12,7 +13,6 @@ import { useToastStore } from '../stores/toasts'
 const session = useSessionStore()
 const toasts = useToastStore()
 const route = useRoute()
-const router = useRouter()
 type Tab = 'profile' | 'security' | 'tokens'
 const labels: Record<Tab, string> = {
   profile: 'Профиль',
@@ -31,12 +31,6 @@ const current = ref('')
 const next = ref('')
 const confirm = ref('')
 const passwordError = ref('')
-
-async function selectTab(value: Tab) {
-  await router.replace({
-    query: { ...route.query, tab: value === 'profile' ? undefined : value },
-  })
-}
 
 async function saveProfile() {
   const value = displayName.value.trim()
@@ -123,103 +117,97 @@ async function savePassword() {
 <template>
   <section class="section">
     <div class="container">
-      <nav class="tabs is-boxed" aria-label="Разделы настроек пользователя">
-        <ul>
-          <li v-for="(label, key) in labels" :key="key" :class="{ 'is-active': tab === key }">
-            <a @click="selectTab(key)">{{ label }}</a>
-          </li>
-        </ul>
-      </nav>
-
-      <div v-if="tab === 'profile'" class="columns is-centered">
-        <div class="column is-two-thirds-tablet is-half-desktop">
-          <form class="box" @submit.prevent="saveProfile">
-            <article class="media">
-              <div class="media-left">
-                <UserAvatar :user="session.user" :size="96" />
-              </div>
-              <div class="media-content">
-                <div class="file has-name is-fullwidth mb-3">
-                  <label class="file-label">
-                    <input
-                      class="file-input"
-                      type="file"
-                      accept="image/jpeg,image/png,image/gif,image/webp"
-                      @change="selectAvatar"
-                    />
-                    <span class="file-cta"><span class="file-label">Выбрать аватар</span></span>
-                    <span class="file-name">{{ avatar?.name || 'Файл не выбран' }}</span>
-                  </label>
+      <SettingsLayout :labels="labels" :selected="tab" title="Настройки профиля">
+        <div v-if="tab === 'profile'" class="columns is-centered">
+          <div class="column is-two-thirds-tablet is-half-desktop">
+            <form class="box" @submit.prevent="saveProfile">
+              <article class="media">
+                <div class="media-left">
+                  <UserAvatar :user="session.user" :size="96" />
                 </div>
-                <div class="buttons">
-                  <BaseButton :disabled="!avatar || profileBusy" @click="uploadAvatar">
-                    Загрузить
-                  </BaseButton>
-                  <BaseButton
-                    v-if="session.user?.avatar_url"
-                    tone="quiet"
-                    :disabled="profileBusy"
-                    @click="deleteAvatar"
-                  >
-                    Удалить
-                  </BaseButton>
+                <div class="media-content">
+                  <div class="file has-name is-fullwidth mb-3">
+                    <label class="file-label">
+                      <input
+                        class="file-input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        @change="selectAvatar"
+                      />
+                      <span class="file-cta"><span class="file-label">Выбрать аватар</span></span>
+                      <span class="file-name">{{ avatar?.name || 'Файл не выбран' }}</span>
+                    </label>
+                  </div>
+                  <div class="buttons">
+                    <BaseButton :disabled="!avatar || profileBusy" @click="uploadAvatar">
+                      Загрузить
+                    </BaseButton>
+                    <BaseButton
+                      v-if="session.user?.avatar_url"
+                      tone="quiet"
+                      :disabled="profileBusy"
+                      @click="deleteAvatar"
+                    >
+                      Удалить
+                    </BaseButton>
+                  </div>
+                  <p class="help">JPEG, PNG, GIF или WebP, не более 5 МБ.</p>
                 </div>
-                <p class="help">JPEG, PNG, GIF или WebP, не более 5 МБ.</p>
+              </article>
+              <hr />
+              <BaseField label="Отображаемое имя">
+                <input v-model="displayName" class="input" maxlength="200" required />
+              </BaseField>
+              <div v-if="profileError" class="notification is-danger" role="alert">
+                {{ profileError }}
               </div>
-            </article>
-            <hr />
-            <BaseField label="Отображаемое имя">
-              <input v-model="displayName" class="input" maxlength="200" required />
-            </BaseField>
-            <div v-if="profileError" class="notification is-danger" role="alert">
-              {{ profileError }}
-            </div>
-            <BaseButton type="submit" :disabled="profileBusy">Сохранить профиль</BaseButton>
-          </form>
+              <BaseButton type="submit" :disabled="profileBusy">Сохранить профиль</BaseButton>
+            </form>
+          </div>
         </div>
-      </div>
 
-      <div v-else-if="tab === 'security'" class="columns is-centered">
-        <div class="column is-two-thirds-tablet is-half-desktop">
-          <form class="box" @submit.prevent="savePassword">
-            <BaseField label="Текущий пароль">
-              <input
-                v-model="current"
-                class="input"
-                type="password"
-                autocomplete="current-password"
-                required
-              />
-            </BaseField>
-            <BaseField label="Новый пароль">
-              <input
-                v-model="next"
-                class="input"
-                type="password"
-                autocomplete="new-password"
-                minlength="12"
-                required
-              />
-            </BaseField>
-            <BaseField label="Повторите пароль">
-              <input
-                v-model="confirm"
-                class="input"
-                type="password"
-                autocomplete="new-password"
-                minlength="12"
-                required
-              />
-            </BaseField>
-            <div v-if="passwordError" class="notification is-danger" role="alert">
-              {{ passwordError }}
-            </div>
-            <BaseButton type="submit">Изменить пароль</BaseButton>
-          </form>
+        <div v-else-if="tab === 'security'" class="columns is-centered">
+          <div class="column is-two-thirds-tablet is-half-desktop">
+            <form class="box" @submit.prevent="savePassword">
+              <BaseField label="Текущий пароль">
+                <input
+                  v-model="current"
+                  class="input"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </BaseField>
+              <BaseField label="Новый пароль">
+                <input
+                  v-model="next"
+                  class="input"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="12"
+                  required
+                />
+              </BaseField>
+              <BaseField label="Повторите пароль">
+                <input
+                  v-model="confirm"
+                  class="input"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="12"
+                  required
+                />
+              </BaseField>
+              <div v-if="passwordError" class="notification is-danger" role="alert">
+                {{ passwordError }}
+              </div>
+              <BaseButton type="submit">Изменить пароль</BaseButton>
+            </form>
+          </div>
         </div>
-      </div>
 
-      <TokenSettings v-else />
+        <TokenSettings v-else />
+      </SettingsLayout>
     </div>
   </section>
 </template>
