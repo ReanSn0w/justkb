@@ -1030,6 +1030,9 @@ hr {
   padding: 8px 12px;
   color: var(--j-muted);
 }
+.navbar-item.navbar-title {
+  color: var(--j-accent);
+}
 .navbar-item.is-active {
   background: var(--j-soft);
   border-radius: 10px;
