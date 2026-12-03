@@ -1,3 +1,4 @@
+import { createRouter, createMemoryHistory } from 'vue-router'
 import { useBoardStore } from '../stores/board'
 import axe from 'axe-core'
 import { createPinia } from 'pinia'
@@ -31,7 +32,13 @@ const tag: Tag = {
 }
 
 describe('settings directories', () => {
-  beforeEach(() => {
+  let router: ReturnType<typeof createRouter>
+  beforeEach(async () => {
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/settings', component: SettingsView }],
+    })
+    await router.push('/settings')
     vi.spyOn(directoryApi, 'users').mockResolvedValue({ items: [], next_cursor: null })
     vi.spyOn(directoryApi, 'groups').mockResolvedValue({ items: [group], next_cursor: null })
     vi.spyOn(directoryApi, 'columns').mockResolvedValue({ items: [column], next_cursor: null })
@@ -46,16 +53,20 @@ describe('settings directories', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('renames a column through the visible form', async () => {
-    const wrapper = mount(SettingsView, { global: { plugins: [createPinia()] } })
+    const wrapper = mount(SettingsView, { global: { plugins: [createPinia(), router] } })
     await flushPromises()
 
-    const columnsTab = wrapper.findAll('.tabs a').find((item) => item.text() === 'Колонки')
+    const columnsTab = wrapper
+      .findAll('.settings-navigation button')
+      .find((item) => item.text() === 'Колонки')
     expect(columnsTab).toBeDefined()
     await columnsTab!.trigger('click')
+    await flushPromises()
 
     const renameButton = wrapper.findAll('button').find((item) => item.text() === 'Редактировать')
     expect(renameButton).toBeDefined()
     await renameButton!.trigger('click')
+    await flushPromises()
 
     const input = wrapper.get<HTMLInputElement>('.modal input')
     expect(input.element.value).toBe('Backlog')
@@ -80,16 +91,21 @@ describe('settings directories', () => {
         items: [{ ...column, allow_card_creation: false }],
         next_cursor: null,
       })
-    const wrapper = mount(SettingsView, { attachTo: document.body, global: { plugins: [pinia] } })
+    const wrapper = mount(SettingsView, {
+      attachTo: document.body,
+      global: { plugins: [pinia, router] },
+    })
     await flushPromises()
     await wrapper
-      .findAll('.tabs a')
+      .findAll('.settings-navigation button')
       .find((x) => x.text() === 'Колонки')!
       .trigger('click')
+    await flushPromises()
     await wrapper
       .findAll('button')
       .find((x) => x.text() === 'Редактировать')!
       .trigger('click')
+    await flushPromises()
     await wrapper.get('.modal input[role="switch"]').setValue(false)
     expect(
       (
@@ -112,13 +128,14 @@ describe('settings directories', () => {
     ['Команды', 'createGroup'],
     ['Теги', 'createTag'],
   ] as const)('передаёт выбранный цвет при создании: %s', async (tabName, methodName) => {
-    const wrapper = mount(SettingsView, { global: { plugins: [createPinia()] } })
+    const wrapper = mount(SettingsView, { global: { plugins: [createPinia(), router] } })
     await flushPromises()
 
     await wrapper
-      .findAll('.tabs a')
+      .findAll('.settings-navigation button')
       .find((item) => item.text() === tabName)!
       .trigger('click')
+    await flushPromises()
     await wrapper.get('form.box input:not([type="color"])').setValue('Новая запись')
     await wrapper.get('form.box input[type="color"]').setValue('#123456')
     await wrapper.get('form.box').trigger('submit')
@@ -134,17 +151,19 @@ describe('settings directories', () => {
     ['Команды', 'updateGroup', 'backend'],
     ['Теги', 'updateTag', 'bug'],
   ] as const)('изменяет цвет через форму редактирования: %s', async (tabName, methodName, id) => {
-    const wrapper = mount(SettingsView, { global: { plugins: [createPinia()] } })
+    const wrapper = mount(SettingsView, { global: { plugins: [createPinia(), router] } })
     await flushPromises()
 
     await wrapper
-      .findAll('.tabs a')
+      .findAll('.settings-navigation button')
       .find((item) => item.text() === tabName)!
       .trigger('click')
+    await flushPromises()
     await wrapper
       .findAll('button')
       .find((item) => item.text() === 'Редактировать')!
       .trigger('click')
+    await flushPromises()
     await wrapper.get('.modal input[type="color"]').setValue('#123456')
     await wrapper.get('.modal form').trigger('submit')
     await flushPromises()

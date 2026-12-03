@@ -82,6 +82,19 @@ describe('card details layout', () => {
     vi.mocked(cardsApi.activity).mockResolvedValue({ items: [], next_cursor: null })
   })
 
+  it('keeps properties owned by the edit form and omits history while editing', async () => {
+    mockedRoute.name = 'card-edit'
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.find('.card-properties').exists()).toBe(true)
+    for (const input of wrapper.findAll('.card-properties select, .card-properties input'))
+      expect(input.attributes('form')).toBe('card-edit-form')
+    expect(wrapper.find('#card-edit-form attachment-panel-stub').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('История')
+    expect(wrapper.find('.editor-toolbar').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('shows readonly attachments with the description and comments in view mode', async () => {
     const wrapper = mountView()
     await flushPromises()
@@ -91,7 +104,7 @@ describe('card details layout', () => {
     expect(wrapper.find('comment-panel-stub').exists()).toBe(true)
   })
 
-  it('keeps upload controls on the side and hides comments in edit mode', async () => {
+  it('keeps upload controls below the description and hides comments in edit mode', async () => {
     mockedRoute.name = 'card-edit'
     const wrapper = mountView()
     await flushPromises()

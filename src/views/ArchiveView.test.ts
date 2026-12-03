@@ -86,3 +86,23 @@ it('refreshes the shared board and archive after restoration', async () => {
   expect(archiveApi.list).toHaveBeenCalledTimes(2)
   wrapper.unmount()
 })
+
+it('applies search after debounce and preserves unrelated URL parameters on reset', async () => {
+  const { wrapper, router } = await setup()
+  await router.replace('/archive?history=true&from=2026-01-01&custom=keep')
+  await flushPromises()
+  vi.useFakeTimers()
+  await wrapper.get('#archive-query').setValue('delayed')
+  expect(router.currentRoute.value.query.q).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(250)
+  await flushPromises()
+  expect(router.currentRoute.value.query.q).toBe('delayed')
+  await wrapper
+    .findAll('button')
+    .find((b) => b.text() === 'Сбросить')!
+    .trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query).toEqual({ custom: 'keep' })
+  vi.useRealTimers()
+  wrapper.unmount()
+})

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { epicsApi } from '../api'
 import { useSessionStore } from '../stores/session'
+import ProjectCreateView from './ProjectCreateView.vue'
 import EpicsView from './EpicsView.vue'
 
 vi.mock('../api', async () => {
@@ -95,11 +96,19 @@ describe('project directory', () => {
         history: createMemoryHistory(),
         routes: [
           { path: '/projects', component: EpicsView },
+          { path: '/projects/new', component: ProjectCreateView },
           { path: '/projects/:id', component: { template: '<div />' } },
         ],
       })
       await router.push('/projects')
-      const wrapper = mount(EpicsView, {
+      const directory = mount(EpicsView, {
+        global: { plugins: [pinia, router], stubs: { RouterLink: false } },
+      })
+      await directory.get('a').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/projects/new')
+      directory.unmount()
+      const wrapper = mount(ProjectCreateView, {
         attachTo: document.body,
         global: { plugins: [pinia, router] },
       })
@@ -107,16 +116,6 @@ describe('project directory', () => {
         await flushPromises()
 
         expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-        expect(wrapper.find('form').exists()).toBe(false)
-
-        const button = wrapper.get('button')
-        expect(button.text()).toBe('Создать проект')
-        await button.trigger('click')
-
-        expect(wrapper.get('[role="dialog"]').text()).toContain('Создать проект')
-        expect(wrapper.get('#project-name').element).toBe(document.activeElement)
-        expect(wrapper.get('#project-description').attributes('rows')).toBe('8')
-
         await wrapper.get('#project-name').setValue('Release')
         await wrapper.get('#project-description').setValue('Next milestone')
         await wrapper.get('form').trigger('submit')
