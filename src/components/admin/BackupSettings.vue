@@ -73,15 +73,15 @@ async function restoreBackup() {
     Система восстановлена. Текущая сессия могла измениться —
     <a href="/">перезагрузите приложение</a>.
   </div>
-  <div class="columns is-variable is-5">
-    <div class="column">
-      <section class="box">
-        <h2 class="title is-4">Создать резервную копию</h2>
-        <div class="content">
-          <p>
-            Архив содержит согласованный snapshot SQLite, вложения и аватары. На время создания
-            система ненадолго приостанавливает остальные запросы, чтобы snapshot оставался
-            согласованным.
+  <div class="backup-settings">
+    <div>
+      <h3 id="backup-create-heading" class="title is-5">Создать резервную копию</h3>
+      <section class="box backup-create" aria-labelledby="backup-create-heading">
+        <div class="backup-description">
+          <p>Скачайте архив с базой данных, вложениями и аватарами.</p>
+          <p class="caption">
+            Во время создания копии система ненадолго приостановит остальные запросы, чтобы все
+            данные сохранились согласованно.
           </p>
         </div>
         <BaseButton :disabled="busy" @click="createBackup">
@@ -89,9 +89,9 @@ async function restoreBackup() {
         </BaseButton>
       </section>
     </div>
-    <div class="column">
-      <section class="box">
-        <h2 class="title is-4">Восстановить систему</h2>
+    <div>
+      <h3 id="backup-restore-heading" class="title is-5">Восстановить систему</h3>
+      <section class="box" aria-labelledby="backup-restore-heading">
         <div class="notification is-danger">
           Восстановление заменит всех пользователей, задачи, настройки и локальные файлы. Архив
           должен быть создан той же версией схемы системы.
@@ -125,3 +125,21 @@ async function restoreBackup() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.backup-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.backup-create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.backup-description {
+  display: grid;
+  gap: 8px;
+}
+</style>

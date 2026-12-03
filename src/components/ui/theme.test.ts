@@ -5,7 +5,7 @@ import StatusState from './StatusState.vue'
 import '../../theme.css'
 
 describe('system theme colors', () => {
-  it('leaves neutral controls to the active Bulma color scheme', () => {
+  it('leaves neutral controls to the application color scheme', () => {
     const button = mount(BaseButton, { props: { tone: 'quiet' } })
     const status = mount(StatusState, { props: { title: 'Пусто' } })
 
@@ -14,16 +14,9 @@ describe('system theme colors', () => {
     expect(status.get('.notification').classes()).not.toContain('is-light')
   })
 
-  it('uses the Bulma primary palette for link accents', () => {
+  it('defines independent light and dark surface tokens', () => {
     const rootStyle = getComputedStyle(document.documentElement)
-
-    expect(rootStyle.getPropertyValue('--bulma-link-h').trim()).toBe('var(--bulma-primary-h)')
-    expect(rootStyle.getPropertyValue('--bulma-link-s').trim()).toBe('var(--bulma-primary-s)')
-    expect(rootStyle.getPropertyValue('--bulma-link-l').trim()).toBe(
-      'var(--bulma-primary-on-scheme-l)',
-    )
-    expect(rootStyle.getPropertyValue('--bulma-link-on-scheme-l').trim()).toBe(
-      'var(--bulma-primary-on-scheme-l)',
-    )
+    for (const token of ['--j-bg', '--j-surface', '--j-ink', '--j-accent'])
+      expect(rootStyle.getPropertyValue(token)).toContain('light-dark(')
   })
 })

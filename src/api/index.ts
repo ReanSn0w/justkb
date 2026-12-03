@@ -70,7 +70,7 @@ export const directoryApi = {
   updateColumn: (id: UUID, data: unknown) =>
     request<BoardColumn>(`/columns/${id}`, json('PATCH', data)),
   reorderColumns: (column_ids: UUID[]) =>
-    request<BoardColumn[]>('/columns/reorder', json('POST', { column_ids })),
+    request<void>('/columns/reorder', json('POST', { column_ids })),
   deleteColumn: (id: UUID) => request<void>(`/columns/${id}`, { method: 'DELETE' }),
   tags: () => request<ListResult<Tag>>('/tags?limit=100'),
   createTag: (data: unknown) => request<Tag>('/tags', json('POST', data)),

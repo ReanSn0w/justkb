@@ -82,16 +82,44 @@ describe('card details layout', () => {
     vi.mocked(cardsApi.activity).mockResolvedValue({ items: [], next_cursor: null })
   })
 
-  it('shows readonly attachments with the description and comments in view mode', async () => {
+  it('keeps properties owned by the edit form and omits history while editing', async () => {
+    mockedRoute.name = 'card-edit'
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.find('.card-properties').exists()).toBe(true)
+    for (const input of wrapper.findAll('.card-properties select, .card-properties input'))
+      expect(input.attributes('form')).toBe('card-edit-form')
+    expect(wrapper.find('#card-edit-form attachment-panel-stub').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('История')
+    expect(wrapper.find('.editor-toolbar').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('excludes selected tags and makes removed tags available again', async () => {
+    mockedRoute.name = 'card-edit'
+    const tag = { id: 'tag-1', name: 'Интерфейс', color: '#aabbcc', created_at: '', updated_at: '' }
+    useBoardStore().tags = [tag]
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('#card-tag-picker').setValue(tag.id)
+    expect(wrapper.get('#card-tag-picker').attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('#card-tag-picker option')).toHaveLength(1)
+    await wrapper.get('button[aria-label="Снять тег: Интерфейс"]').trigger('click')
+    expect(wrapper.get('#card-tag-picker').attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('#card-tag-picker option')).toHaveLength(2)
+    expect(wrapper.find('button[aria-label="Снять тег: Интерфейс"]').exists()).toBe(false)
+  })
+
+  it('hides empty attachments but keeps comments in view mode', async () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.get('header > .level-item .card-number').text()).toBe('JKB-1')
-    expect(wrapper.findAll('attachment-panel-stub')).toHaveLength(1)
+    expect(wrapper.get('header .detail-toolbar-title .card-number').text()).toBe('JKB-1')
+    expect(wrapper.findAll('attachment-panel-stub')).toHaveLength(0)
     expect(wrapper.find('comment-panel-stub').exists()).toBe(true)
   })
 
-  it('keeps upload controls on the side and hides comments in edit mode', async () => {
+  it('keeps upload controls below the description and hides comments in edit mode', async () => {
     mockedRoute.name = 'card-edit'
     const wrapper = mountView()
     await flushPromises()

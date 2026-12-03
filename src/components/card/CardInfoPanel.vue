@@ -9,15 +9,15 @@ defineProps<{ card: Card; columnName: string }>()
 <template>
   <aside class="box" aria-labelledby="card-information-title">
     <h2 id="card-information-title" class="title is-5">Информация</h2>
-    <dl>
-      <div class="mb-4">
-        <dt class="has-text-grey is-size-7 mb-1">Столбец</dt>
+    <dl class="card-information">
+      <div>
+        <dt class="has-text-grey is-size-7">Столбец</dt>
         <dd>
           <span class="tag">{{ columnName }}</span>
         </dd>
       </div>
-      <div class="mb-4">
-        <dt class="has-text-grey is-size-7 mb-1">Проект</dt>
+      <div>
+        <dt class="has-text-grey is-size-7">Проект</dt>
         <dd>
           <RouterLink v-if="card.epic" class="tag is-link" :to="`/projects/${card.epic.id}`">
             {{ card.epic.name }}
@@ -25,15 +25,15 @@ defineProps<{ card: Card; columnName: string }>()
           <span v-else>Не указан</span>
         </dd>
       </div>
-      <div class="mb-4">
-        <dt class="has-text-grey is-size-7 mb-1">Команда</dt>
+      <div>
+        <dt class="has-text-grey is-size-7">Команда</dt>
         <dd>
           <ColorTag v-if="card.group" :color="card.group.color">{{ card.group.name }}</ColorTag>
           <span v-else>Не указана</span>
         </dd>
       </div>
-      <div class="mb-4">
-        <dt class="has-text-grey is-size-7 mb-1">Исполнители</dt>
+      <div>
+        <dt class="has-text-grey is-size-7">Исполнители</dt>
         <dd>
           <span
             v-for="assignee in card.assignees ?? (card.assignee ? [card.assignee] : [])"
@@ -46,8 +46,8 @@ defineProps<{ card: Card; columnName: string }>()
           <span v-if="!card.assignees?.length && !card.assignee">Не назначены</span>
         </dd>
       </div>
-      <div class="mb-4">
-        <dt class="has-text-grey is-size-7 mb-1">Срок выполнения</dt>
+      <div>
+        <dt class="has-text-grey is-size-7">Срок выполнения</dt>
         <dd>
           <time v-if="card.due_at" class="tag is-warning" :datetime="card.due_at">
             {{ new Date(card.due_at).toLocaleString() }}
@@ -56,7 +56,7 @@ defineProps<{ card: Card; columnName: string }>()
         </dd>
       </div>
       <div>
-        <dt class="has-text-grey is-size-7 mb-2">Теги</dt>
+        <dt class="has-text-grey is-size-7">Теги</dt>
         <dd>
           <div v-if="card.tags.length" class="tags mb-0">
             <ColorTag v-for="tag in card.tags" :key="tag.id" :color="tag.color">
@@ -69,3 +69,26 @@ defineProps<{ card: Card; columnName: string }>()
     </dl>
   </aside>
 </template>
+
+<style scoped>
+.card-information {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.card-information dt {
+  margin-bottom: 6px;
+}
+.card-information dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.card-information .tag {
+  max-width: 100%;
+  white-space: normal;
+}
+</style>

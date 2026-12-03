@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { usePanelStore } from '../stores/panels'
 import { useRoute, useRouter } from 'vue-router'
 import { archiveApi, cardsApi, epicsApi, type ArchiveEvent, type Epic } from '../api'
 import { archiveError, archiveFilters } from '../features/archive'
@@ -22,6 +23,20 @@ const loading = ref(false),
   notice = ref('')
 const selected = ref<Epic | null>(null)
 const form = ref(archiveFilters(route.query))
+const panels = usePanelStore()
+const activeFilters = computed(() => Object.values(archiveFilters(route.query)).some(Boolean))
+watch(
+  activeFilters,
+  (value) => {
+    panels.activeFilters = value
+  },
+  { immediate: true },
+)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
+  sequence++
+})
 let sequence = 0
 const groups = computed(() => {
   const grouped = new Map<string, ArchiveEvent[]>()
@@ -64,6 +79,7 @@ async function load(more = false) {
 watch(
   () => route.fullPath,
   () => {
+    clearTimeout(searchTimer)
     form.value = archiveFilters(route.query)
     void load()
   },
@@ -77,10 +93,31 @@ onMounted(async () => {
   }
 })
 async function apply() {
-  const query: Record<string, string> = {}
+  const query = { ...route.query }
+  for (const key of ['type', 'project_id', 'q', 'history', 'from', 'to']) delete query[key]
   for (const [key, value] of Object.entries(form.value))
     if (value !== undefined && value !== '' && value !== false) query[key] = String(value)
   await router.replace({ path: '/archive', query })
+}
+watch(
+  () => [form.value.type, form.value.project_id, form.value.history],
+  () => {
+    clearTimeout(searchTimer)
+    void apply()
+  },
+  { flush: 'post' },
+)
+watch(
+  () => form.value.q,
+  () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => void apply(), 250)
+  },
+)
+async function resetFilters() {
+  clearTimeout(searchTimer)
+  form.value = {}
+  await apply()
 }
 async function restore(entry: ArchiveEvent) {
   busy.value = true
@@ -114,51 +151,52 @@ async function restored() {
 <template>
   <section class="section">
     <div class="container">
-      <h1 class="title">Архив</h1>
-      <p class="subtitle">История карточек и проектов. Всё нужное можно вернуть на доску.</p>
-      <form class="box" @submit.prevent="apply">
-        <div class="columns is-multiline">
-          <div class="column is-3">
-            <BaseField label="Тип" for-id="archive-type"
-              ><div class="select is-fullwidth">
-                <select id="archive-type" v-model="form.type">
-                  <option value="">Все</option>
-                  <option value="card">Карточки</option>
-                  <option value="project">Проекты</option>
-                </select>
-              </div></BaseField
-            >
+      <h1 class="is-sr-only">Архив</h1>
+      <Teleport defer to="#inspector-content">
+        <form class="box" @submit.prevent="apply">
+          <div class="archive-filter-fields">
+            <div class="column is-3">
+              <BaseField label="Тип" for-id="archive-type"
+                ><div class="select is-fullwidth">
+                  <select id="archive-type" v-model="form.type">
+                    <option value="">Все</option>
+                    <option value="card">Карточки</option>
+                    <option value="project">Проекты</option>
+                  </select>
+                </div></BaseField
+              >
+            </div>
+            <div class="column">
+              <BaseField label="Поиск" for-id="archive-query"
+                ><input
+                  id="archive-query"
+                  v-model="form.q"
+                  class="input"
+                  type="search"
+                  placeholder="Название или номер карточки"
+              /></BaseField>
+            </div>
+            <div class="column is-4">
+              <BaseField label="Проект" for-id="archive-project"
+                ><div class="select is-fullwidth">
+                  <select id="archive-project" v-model="form.project_id">
+                    <option value="">Все проекты</option>
+                    <option v-for="project in projects" :key="project.id" :value="project.id">
+                      {{ project.name }}{{ project.is_archived ? ' (в архиве)' : '' }}
+                    </option>
+                  </select>
+                </div></BaseField
+              >
+            </div>
           </div>
-          <div class="column">
-            <BaseField label="Поиск" for-id="archive-query"
-              ><input
-                id="archive-query"
-                v-model="form.q"
-                class="input"
-                type="search"
-                placeholder="Название или номер карточки"
-            /></BaseField>
+          <div class="archive-filter-actions">
+            <label class="checkbox"
+              ><input v-model="form.history" type="checkbox" /> Вся история, включая
+              восстановления</label
+            ><BaseButton type="button" tone="quiet" @click="resetFilters">Сбросить</BaseButton>
           </div>
-          <div class="column is-4">
-            <BaseField label="Проект" for-id="archive-project"
-              ><div class="select is-fullwidth">
-                <select id="archive-project" v-model="form.project_id">
-                  <option value="">Все проекты</option>
-                  <option v-for="project in projects" :key="project.id" :value="project.id">
-                    {{ project.name }}{{ project.is_archived ? ' (в архиве)' : '' }}
-                  </option>
-                </select>
-              </div></BaseField
-            >
-          </div>
-        </div>
-        <div class="archive-filter-actions">
-          <label class="checkbox"
-            ><input v-model="form.history" type="checkbox" /> Вся история, включая
-            восстановления</label
-          ><BaseButton type="submit">Применить</BaseButton>
-        </div>
-      </form>
+        </form>
+      </Teleport>
       <p v-if="notice" class="notification is-success" role="status">{{ notice }}</p>
       <div v-if="error" class="notification is-danger" role="alert">
         {{ error }}
@@ -198,7 +236,6 @@ async function restored() {
   flex-wrap: wrap;
 }
 .archive-timeline {
-  border-inline-start: 2px solid var(--bulma-border);
-  padding-inline-start: 1rem;
+  min-width: 0;
 }
 </style>

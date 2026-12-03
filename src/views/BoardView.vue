@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import Sortable, { type SortableEvent } from 'sortablejs'
+import { usePanelStore } from '../stores/panels'
 import { useBoardStore } from '../stores/board'
 import CardTile from '../components/board/CardTile.vue'
 import BoardFilters from '../components/board/BoardFilters.vue'
@@ -18,6 +19,17 @@ const board = useBoardStore(),
   draft = ref<Record<string, string>>({}),
   route = useRoute(),
   router = useRouter()
+const panels = usePanelStore()
+const activeFilters = computed(() =>
+  Object.values(board.filters).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v))),
+)
+watch(
+  activeFilters,
+  (value) => {
+    panels.activeFilters = value
+  },
+  { immediate: true },
+)
 let sortables: Sortable[] = []
 let timer: ReturnType<typeof setTimeout> | undefined
 let alive = true
@@ -109,7 +121,7 @@ function initializeSorting() {
         group: 'board-cards',
         animation: 150,
         draggable: '[data-card-id]',
-        filter: '[data-edit-card]',
+        filter: 'a,button,select,input,[data-edit-card]',
         preventOnFilter: false,
         fallbackOnBody: true,
         swapThreshold: 0.65,
@@ -117,16 +129,17 @@ function initializeSorting() {
       }),
   )
 }
-async function keyboard(card: Card, direction: -1 | 1) {
-  const index = board.columns.findIndex((c) => c.id === card.column_id),
-    target = board.columns[index + direction]
-  if (target) await board.move(card, target.id)
+async function keyboard(card: Card, target: string) {
+  try {
+    await board.move(card, target)
+  } catch {
+    toasts.show('Не удалось переместить карточку. Данные обновлены.', 'error')
+    await board.loadCards()
+  }
 }
 </script>
 <template>
-  <section class="section pt-4 pb-4">
-    <BoardFilters />
-  </section>
+  <Teleport defer to="#inspector-content"><BoardFilters /></Teleport>
   <section v-if="board.loading" class="section pt-0">
     <StatusState title="Загружаем доску…" tone="loading" />
   </section>
@@ -138,7 +151,7 @@ async function keyboard(card: Card, direction: -1 | 1) {
   <section v-else-if="!board.columns.length" class="section pt-0">
     <StatusState title="Нет колонок" detail="Администратор должен создать хотя бы одну колонку." />
   </section>
-  <div v-else data-board-scroll class="is-overflow-x-auto" aria-label="Kanban-доска">
+  <div v-else data-board-scroll class="board-scroll" aria-label="Kanban-доска">
     <section class="section pt-0">
       <p
         v-if="!board.columns.some((column) => column.allow_card_creation)"
@@ -148,13 +161,9 @@ async function keyboard(card: Card, direction: -1 | 1) {
         Создание карточек запрещено во всех столбцах. Администратор может разрешить его в настройках
         колонок.
       </p>
-      <div class="columns is-mobile is-variable is-4 is-flex-wrap-nowrap">
-        <div
-          v-for="column in board.columns"
-          :key="column.id"
-          class="column is-11-mobile is-6-tablet is-4-desktop is-3-widescreen is-flex-shrink-0"
-        >
-          <section class="box p-4" style="height: 100%">
+      <div class="board-columns">
+        <div v-for="column in board.columns" :key="column.id" class="board-column">
+          <section class="board-column-surface">
             <header class="level is-mobile mb-4">
               <div class="level-left">
                 <h2 class="title is-5 mb-0">{{ column.name }}</h2>
@@ -201,11 +210,9 @@ async function keyboard(card: Card, direction: -1 | 1) {
               <div v-for="card in board.byColumn[column.id]" :key="card.id" :data-card-id="card.id">
                 <CardTile :card="card" @move="keyboard(card, $event)" />
               </div>
-              <StatusState v-if="!board.byColumn[column.id]?.length" title="Пока пусто" />
             </div>
           </section>
         </div>
-        <div class="section py-0 pl-0 ml-4 is-flex-shrink-0" aria-hidden="true"></div>
       </div>
     </section>
   </div>

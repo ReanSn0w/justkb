@@ -53,10 +53,42 @@ function status(item: ApiToken) {
 </script>
 
 <template>
-  <div class="columns is-variable is-5">
-    <div class="column">
-      <form class="box" @submit.prevent="create">
-        <h2 class="title is-4">Новый токен</h2>
+  <div class="token-settings-layout">
+    <section class="token-list" aria-label="Выданные токены">
+      <h3 id="issued-tokens-heading" class="title is-5">Выданные токены</h3>
+      <div class="box" aria-labelledby="issued-tokens-heading">
+        <article v-for="item in items" :key="item.id" class="media">
+          <div class="media-content">
+            <div class="content">
+              <p>
+                <strong>{{ item.name }}</strong>
+                <br />
+                <code>{{ item.token_prefix }}…</code>
+                <br />
+                <small>
+                  {{ item.scopes.join(', ') }} · {{ status(item) }}
+                  <template v-if="item.last_used_at">
+                    · использован {{ new Date(item.last_used_at).toLocaleString() }}</template
+                  >
+                  <template v-if="item.expires_at">
+                    · до {{ new Date(item.expires_at).toLocaleString() }}</template
+                  >
+                </small>
+              </p>
+            </div>
+          </div>
+          <div class="media-right">
+            <BaseButton v-if="!item.revoked_at" tone="danger" @click="revoke(item)">
+              Отозвать
+            </BaseButton>
+          </div>
+        </article>
+        <p v-if="!items.length" class="has-text-grey">Токенов пока нет.</p>
+      </div>
+    </section>
+    <div class="token-settings-sidebar">
+      <h3 id="new-token-heading" class="title is-5">Новый токен</h3>
+      <form class="box" aria-labelledby="new-token-heading" @submit.prevent="create">
         <BaseField label="Название">
           <input v-model.trim="name" class="input" required placeholder="Codex" />
         </BaseField>
@@ -74,10 +106,8 @@ function status(item: ApiToken) {
         </BaseField>
         <BaseButton type="submit" :disabled="!read && !write">Выпустить токен</BaseButton>
       </form>
-    </div>
-    <div class="column">
-      <aside class="box">
-        <h2 class="title is-4">Remote MCP</h2>
+      <h3 id="mcp-settings-heading" class="title is-5">Remote MCP</h3>
+      <aside class="box" aria-labelledby="mcp-settings-heading">
         <div class="content">
           <p>Endpoint:</p>
           <pre><code>{{ mcpUrl }}</code></pre>
@@ -87,36 +117,6 @@ function status(item: ApiToken) {
         </div>
       </aside>
     </div>
-  </div>
-  <div class="box">
-    <h2 class="title is-4">Выданные токены</h2>
-    <article v-for="item in items" :key="item.id" class="media">
-      <div class="media-content">
-        <div class="content">
-          <p>
-            <strong>{{ item.name }}</strong>
-            <br />
-            <code>{{ item.token_prefix }}…</code>
-            <br />
-            <small>
-              {{ item.scopes.join(', ') }} · {{ status(item) }}
-              <template v-if="item.last_used_at">
-                · использован {{ new Date(item.last_used_at).toLocaleString() }}</template
-              >
-              <template v-if="item.expires_at">
-                · до {{ new Date(item.expires_at).toLocaleString() }}</template
-              >
-            </small>
-          </p>
-        </div>
-      </div>
-      <div class="media-right">
-        <BaseButton v-if="!item.revoked_at" tone="danger" @click="revoke(item)">
-          Отозвать
-        </BaseButton>
-      </div>
-    </article>
-    <p v-if="!items.length" class="has-text-grey">Токенов пока нет.</p>
   </div>
   <BaseDialog :open="Boolean(issued)" title="Токен выпущен" @close="closeSecret">
     <div class="content">
@@ -129,3 +129,29 @@ function status(item: ApiToken) {
     </template>
   </BaseDialog>
 </template>
+
+<style scoped>
+.token-settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.token-list,
+.token-settings-sidebar {
+  min-width: 0;
+}
+.token-list .media + .media {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--j-border);
+}
+.token-list small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .token-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

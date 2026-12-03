@@ -52,6 +52,8 @@ async function setup() {
 describe('bot management', () => {
   it('creates without a password and clears the one-time secret on close', async () => {
     const w = await setup()
+    expect(w.find('#bot-name').exists()).toBe(false)
+    await w.get('.settings-block-header button').trigger('click')
     await w.get('#bot-name').setValue('New Agent')
     await w.get('form').trigger('submit')
     await flushPromises()

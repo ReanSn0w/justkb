@@ -1,0 +1,96 @@
+<div id="jkb-settings-options">
+  <div class="device-choice" aria-label="Размер экрана">
+    <button type="button" data-device="desktop" aria-pressed="true">Компьютер</button>
+    <button type="button" data-device="phone" aria-pressed="false">Телефон</button>
+  </div>
+  <div class="viz-carousel" aria-label="Варианты навигации настроек" data-previous-label="Предыдущий" data-next-label="Следующий">
+    <section data-variant="Вкладки сверху"><div class="stage"><div class="product" data-layout="tabs" aria-label="Настройки с вкладками"></div></div></section>
+    <section data-variant="Боковое меню" hidden><div class="stage"><div class="product" data-layout="sidebar" aria-label="Настройки с боковым меню"></div></div></section>
+    <section data-variant="Каталог разделов" hidden><div class="stage"><div class="product" data-layout="catalog" aria-label="Настройки с каталогом разделов"></div></div></section>
+  </div>
+</div>
+<style>
+#jkb-settings-options {color-scheme:light dark; font:14px/1.5 system-ui,sans-serif; --j-bg:light-dark(#eaf0f7,#19232e); --j-surface:light-dark(#ffffff,#24313e); --j-ink:light-dark(#20334a,#edf3fa); --j-muted:light-dark(#53667a,#b4c3d2); --j-line:light-dark(#d5dfe9,#455565); --j-selected:light-dark(#dce8f5,#3a5067); color:var(--j-ink)}
+#jkb-settings-options button {font:inherit; color:inherit; cursor:pointer}
+#jkb-settings-options button:focus-visible {outline:2px solid var(--j-ink);outline-offset:3px}
+#jkb-settings-options .device-choice {display:flex;gap:8px;margin-bottom:16px; flex-wrap:wrap}
+#jkb-settings-options .device-choice button {padding:8px 16px;border:1px solid var(--j-line);border-radius:10px;background:var(--j-surface)}
+#jkb-settings-options .device-choice button[aria-pressed=true] {background:var(--j-selected)}
+#jkb-settings-options .stage {min-height:620px}
+#jkb-settings-options .product {background:var(--j-bg);border-radius:18px;overflow:hidden;min-height:580px;max-width:100%;margin:auto}
+#jkb-settings-options .product.phone {max-width:370px;min-height:580px}
+#jkb-settings-options .chrome {background:var(--j-surface);display:flex;align-items:center;gap:22px;padding:16px 22px;border-bottom:1px solid var(--j-line)}
+#jkb-settings-options .chrome span:last-child {margin-left:auto}
+#jkb-settings-options .page {padding:24px}
+#jkb-settings-options h2 {font-size:21px;font-weight:500;margin:0 0 20px}
+#jkb-settings-options h3 {font-size:17px;font-weight:500;margin:0}
+#jkb-settings-options .layout {display:flex;gap:22px;align-items:flex-start}
+#jkb-settings-options .sections {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+#jkb-settings-options .sections button {border:0;background:transparent;padding:9px 12px;border-radius:9px;text-align:left;min-height:44px}
+#jkb-settings-options .sections button[aria-current=page] {background:var(--j-selected)}
+#jkb-settings-options [data-layout=sidebar]:not(.phone) .sections {flex:0 0 170px;flex-direction:column}
+#jkb-settings-options .content {background:var(--j-surface);border-radius:14px;padding:20px;flex:1;min-width:0}
+#jkb-settings-options .content-head {display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+#jkb-settings-options .row {padding:15px 0;border-bottom:1px solid var(--j-line);display:flex;gap:10px;align-items:center;justify-content:space-between}
+#jkb-settings-options .row:last-child {border-bottom:0}
+#jkb-settings-options .muted {color:var(--j-muted);font-size:12px}
+#jkb-settings-options .back {border:0;background:transparent;padding:8px 0;margin-bottom:14px;min-height:44px}
+#jkb-settings-options .catalog {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#jkb-settings-options .catalog button {border:0;background:var(--j-surface);padding:18px;border-radius:12px;display:flex;justify-content:space-between;text-align:left;gap:12px;min-height:60px}
+#jkb-settings-options .phone .page {padding:18px}
+#jkb-settings-options .phone .chrome {padding:15px 18px}
+#jkb-settings-options .phone .desktop-link {display:none}
+#jkb-settings-options .phone .catalog {grid-template-columns:1fr}
+#jkb-settings-options .phone .layout {display:block}
+#jkb-settings-options .phone[data-layout=tabs] .sections {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#jkb-settings-options .phone .content {padding:16px}
+@media(max-width:600px) {
+ #jkb-settings-options .desktop-link {display:none}
+ #jkb-settings-options .page {padding:16px}
+ #jkb-settings-options .layout {flex-direction:column}
+ #jkb-settings-options [data-layout=sidebar]:not(.phone) .sections {flex-basis:auto;flex-direction:row}
+ #jkb-settings-options .content {box-sizing:border-box;width:100%}
+ #jkb-settings-options .catalog {grid-template-columns:1fr}
+ #jkb-settings-options .stage {min-height:750px}
+}
+</style>
+<script>
+(() => {
+ const root = document.getElementById('jkb-settings-options');
+ const names = ['Пользователи','Боты','Команды','Колонки','Теги','Резервные копии','Архивация'];
+ const rows = {
+  'Пользователи':[['Алексей','Администратор'],['Мария','Участник'],['Дмитрий','Участник']],
+  'Боты':[['Помощник команды','Учётная запись бота']],
+  'Команды':[['Разработка','Команда'],['Поддержка','Команда']],
+  'Колонки':[['Входящие','Создание разрешено'],['В работе','Создание разрешено'],['Готово','Создание запрещено']],
+  'Теги':[['Интерфейс','Тег'],['Ошибка','Тег'],['Документация','Тег']],
+  'Резервные копии':[['Резервные копии','Содержимое раздела']],
+  'Архивация':[['Колонка завершения','Готово'],['Сроки архивации','Карточки и проекты']]
+ };
+ let phone = false;
+ const models = [...root.querySelectorAll('.product')].map(el => ({el, selected:'Пользователи', detail:el.dataset.layout==='tabs'}));
+ function render(m) {
+  const el=m.el, kind=el.dataset.layout;
+  el.classList.toggle('phone',phone);
+  const index = (kind==='catalog'||(phone&&kind==='sidebar'))&&!m.detail;
+  const catalog = '<div class="catalog">'+names.map(n=>'<button type="button" data-section="'+n+'"><span>'+n+'</span><span aria-hidden="true">›</span></button>').join('')+'</div>';
+  const nav = '<nav class="sections" aria-label="Разделы системы">'+names.map(n=>'<button type="button" data-section="'+n+'" '+(m.selected===n?'aria-current="page"':'')+'>'+n+'</button>').join('')+'</nav>';
+  const back = (kind==='catalog'||(phone&&kind==='sidebar'))?'<button type="button" class="back" data-back>← Все разделы</button>':'';
+  const content = '<section class="content" aria-label="'+m.selected+'"><div class="content-head"><h3>'+m.selected+'</h3></div>'+rows[m.selected].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="muted">'+r[1]+'</span></div>').join('')+'</section>';
+  el.innerHTML='<header class="chrome"><span>JKB</span><span class="desktop-link">Доска</span><span class="desktop-link">Проекты</span><span class="desktop-link">Архив</span><span>Настройки</span></header><div class="page"><h2>Настройки системы</h2>'+(index?catalog:back+(kind==='sidebar'&&!phone?'<div class="layout">'+nav+content+'</div>':(kind==='tabs'?nav:'')+content))+'</div>';
+  el.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>{m.selected=b.dataset.section;m.detail=true;render(m)}));
+  el.querySelector('[data-back]')?.addEventListener('click',()=>{m.detail=false;render(m)});
+ }
+ root.querySelectorAll('[data-device]').forEach(b=>b.addEventListener('click',()=>{
+  phone=b.dataset.device==='phone';
+  root.querySelectorAll('[data-device]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  models.forEach(m=>{m.detail=m.el.dataset.layout==='tabs';render(m)});
+ }));
+ models.forEach(render);
+ if(globalThis.Tweak) models.forEach(m=>{
+  const state={compact:false};
+  const t=new Tweak({container:m.el,onChange:()=>{m.el.querySelector('.page').style.padding=state.compact?'16px':'24px'}});
+  t.addToggle(state,'compact',{label:'Компактные отступы'});
+ });
+})();
+</script>

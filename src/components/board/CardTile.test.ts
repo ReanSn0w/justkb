@@ -46,6 +46,29 @@ it('opens editing directly with current filters and an accessible keyboard link'
   expect(link.element.tagName).toBe('A')
   expect(wrapper.text()).toContain('Alice')
   expect(wrapper.text()).toContain('Bob')
+  expect(wrapper.find('[aria-label="Переместить в предыдущую колонку"]').exists()).toBe(false)
+  useBoardStore(pinia).columns = [
+    {
+      id: 'backlog',
+      name: 'Backlog',
+      position: 1,
+      allow_card_creation: true,
+      created_at: '',
+      updated_at: '',
+    },
+    {
+      id: 'done',
+      name: 'Done',
+      position: 2,
+      allow_card_creation: false,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+  await wrapper.get('[aria-label="Действия карточки JKB-42"]').trigger('click')
+  await wrapper.get('select').setValue('done')
+  expect(wrapper.emitted('move')).toEqual([['done']])
+  expect(wrapper.find('select').exists()).toBe(false)
   const result = await axe.run(link.element, { rules: { 'color-contrast': { enabled: false } } })
   expect(result.violations).toEqual([])
   expect(wrapper.get('.card-title-link').attributes('href')).toMatch(/^\/cards\/card-1\?/)

@@ -18,6 +18,11 @@ const routes: RouteRecordRaw[] = [
       { path: '', name: 'board', component: () => import('./views/BoardView.vue') },
       { path: 'projects', name: 'projects', component: () => import('./views/EpicsView.vue') },
       {
+        path: 'projects/new',
+        name: 'project-create',
+        component: () => import('./views/ProjectCreateView.vue'),
+      },
+      {
         path: 'projects/:id/edit',
         name: 'project-edit',
         component: () => import('./views/EpicView.vue'),

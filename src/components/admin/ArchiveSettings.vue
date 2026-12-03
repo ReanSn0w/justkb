@@ -66,95 +66,168 @@ async function save() {
 }
 </script>
 <template>
-  <section class="box" aria-labelledby="archive-settings-title" :aria-busy="busy">
-    <h2 id="archive-settings-title" class="title is-5">Архивация</h2>
-    <p class="mb-5">
-      Общие правила для всей доски. Архив хранит карточки и проекты, чтобы их можно было найти и
-      восстановить.
-    </p>
+  <div class="archive-settings" :aria-busy="busy">
     <p v-if="error" class="notification is-danger" role="alert">{{ error }}</p>
     <p v-if="message" class="notification is-success" role="status">{{ message }}</p>
     <form v-if="policy" @submit.prevent="check">
       <fieldset :disabled="busy">
-        <BaseField
-          label="Столбец «Готово»"
-          for-id="archive-done-column"
-          hint="Определяет прогресс всех проектов и столбец автоархивации карточек. При смене столбца отсчёт начинается заново."
-        >
-          <div class="select is-fullwidth">
-            <select id="archive-done-column" v-model="policy.done_column_id">
-              <option :value="null">Не выбран</option>
-              <option v-for="column in columns" :key="column.id" :value="column.id">
-                {{ column.name }}
-              </option>
-            </select>
+        <h3 id="archive-completion-heading" class="title is-5">Завершение работы</h3>
+        <section class="box" aria-labelledby="archive-completion-heading">
+          <BaseField label="Колонка «Готово»" for-id="archive-done-column">
+            <div class="select is-fullwidth">
+              <select id="archive-done-column" v-model="policy.done_column_id">
+                <option :value="null">Не выбрана</option>
+                <option v-for="column in columns" :key="column.id" :value="column.id">
+                  {{ column.name }}
+                </option>
+              </select>
+            </div>
+          </BaseField>
+          <p class="caption">
+            Определяет завершённость карточек и прогресс всех проектов. При смене колонки отсчёт
+            срока начинается заново.
+          </p>
+        </section>
+        <div class="archive-rules-grid">
+          <div>
+            <h3 id="archive-cards-heading" class="title is-5">Архивация карточек</h3>
+            <section class="box archive-rule" aria-labelledby="archive-cards-heading">
+              <label class="checkbox archive-rule-toggle"
+                ><input
+                  v-model="policy.cards_enabled"
+                  type="checkbox"
+                  role="switch"
+                  aria-label="Автоматически архивировать карточки"
+                  :aria-checked="policy.cards_enabled"
+                />
+                Архивировать автоматически</label
+              >
+              <BaseField label="Срок ожидания, дней" for-id="archive-card-days">
+                <input
+                  id="archive-card-days"
+                  v-model.number="policy.cards_days"
+                  class="input archive-days"
+                  type="number"
+                  min="1"
+                  max="3650"
+                  step="1"
+                  required
+                  :disabled="!policy.cards_enabled"
+                />
+              </BaseField>
+              <p class="caption">
+                После непрерывного нахождения в колонке «{{
+                  columns.find((c) => c.id === policy?.done_column_id)?.name || 'Готово'
+                }}» в течение указанного срока. Правки текста отсчёт не меняют.
+              </p>
+            </section>
           </div>
-        </BaseField>
-        <div class="columns mt-4">
-          <div class="column">
-            <h3 class="title is-6">Карточки</h3>
-            <label class="checkbox mb-3"
-              ><input v-model="policy.cards_enabled" type="checkbox" /> Автоматически архивировать
-              карточки</label
-            >
-            <BaseField label="Срок для карточек, дней" for-id="archive-card-days">
-              <input
-                id="archive-card-days"
-                v-model.number="policy.cards_days"
-                class="input"
-                type="number"
-                min="1"
-                max="3650"
-                step="1"
-                required
-              />
-            </BaseField>
-            <p>
-              После {{ policy.cards_days }} дней непрерывного нахождения в выбранном столбце. Правки
-              текста срок не меняют.
+          <div>
+            <h3 id="archive-projects-heading" class="title is-5">Архивация проектов</h3>
+            <section class="box archive-rule" aria-labelledby="archive-projects-heading">
+              <label class="checkbox archive-rule-toggle"
+                ><input
+                  v-model="policy.projects_enabled"
+                  type="checkbox"
+                  role="switch"
+                  aria-label="Автоматически архивировать проекты"
+                  :aria-checked="policy.projects_enabled"
+                />
+                Архивировать автоматически</label
+              >
+              <BaseField label="Срок ожидания, дней" for-id="archive-project-days">
+                <input
+                  id="archive-project-days"
+                  v-model.number="policy.projects_days"
+                  class="input archive-days"
+                  type="number"
+                  min="1"
+                  max="3650"
+                  step="1"
+                  required
+                  :disabled="!policy.projects_enabled"
+                />
+              </BaseField>
+              <p class="caption">
+                После достижения 100% готовности в течение указанного срока. Проект архивируется
+                вместе с оставшимися активными карточками. Пустые проекты не архивируются.
+              </p>
+            </section>
+          </div>
+        </div>
+        <details class="archive-timing">
+          <summary>Как считается срок</summary>
+          <p class="caption">
+            День — 24 часа. После восстановления из архива отсчёт начинается заново. Архивные
+            карточки и проекты можно найти и восстановить. Проверка выполняется каждые 5 минут.
+          </p>
+        </details>
+        <h3 id="archive-review-heading" class="title is-5">Проверка и сохранение</h3>
+        <section class="box" aria-labelledby="archive-review-heading">
+          <p class="caption mb-4">
+            Уже прошедшее время учитывается: при включении правила или сокращении срока часть
+            карточек и проектов может сразу подойти для архивации. Перед сохранением проверьте
+            результат.
+          </p>
+          <div v-if="preview" class="notification is-info is-light" role="status">
+            Сейчас подходят: карточек — {{ preview.cards }}, проектов — {{ preview.projects }}.
+            <p class="caption">
+              Карточки этих проектов могут входить в указанное число. Фоновый обработчик повторно
+              проверит условия.
             </p>
           </div>
-          <div class="column">
-            <h3 class="title is-6">Проекты</h3>
-            <label class="checkbox mb-3"
-              ><input v-model="policy.projects_enabled" type="checkbox" /> Автоматически
-              архивировать проекты</label
-            >
-            <BaseField label="Срок для проектов, дней" for-id="archive-project-days">
-              <input
-                id="archive-project-days"
-                v-model.number="policy.projects_days"
-                class="input"
-                type="number"
-                min="1"
-                max="3650"
-                step="1"
-                required
-              />
-            </BaseField>
-            <p>
-              После {{ policy.projects_days }} дней при 100% готовности, вместе с оставшимися
-              активными карточками. Пустые проекты не архивируются.
-            </p>
+          <div class="buttons">
+            <BaseButton type="submit" tone="quiet">Проверить правила</BaseButton>
+            <BaseButton :disabled="!preview || busy" @click="save">Сохранить правила</BaseButton>
           </div>
-        </div>
-        <p class="help mb-4">
-          День — 24 часа. При включении правила или сокращении срока учитывается уже прошедшее
-          время. После восстановления из архива срок начинается заново.
-        </p>
-        <div v-if="preview" class="notification is-info is-light" role="status">
-          Сейчас подходят: карточек — {{ preview.cards }}, проектов — {{ preview.projects }}.
-          Карточки этих проектов могут входить в указанное число. Фоновый обработчик повторно
-          проверит условия.
-        </div>
-        <div class="buttons">
-          <BaseButton type="submit" tone="quiet">Проверить правила</BaseButton>
-          <BaseButton :disabled="!preview || busy" @click="save">Сохранить правила</BaseButton>
-        </div>
+        </section>
       </fieldset>
     </form>
     <BaseButton v-if="error" tone="quiet" :disabled="busy" @click="load"
       >Загрузить сохранённые настройки</BaseButton
     >
-  </section>
+  </div>
 </template>
+<style scoped>
+.archive-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.archive-rules-grid > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.archive-rule {
+  flex: 1;
+}
+.archive-rule-toggle {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.archive-rule-toggle input {
+  margin: 0.25em 0 0;
+  flex-shrink: 0;
+}
+.archive-days {
+  max-width: 120px;
+}
+.archive-timing {
+  margin-bottom: 24px;
+}
+.archive-timing summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.archive-timing p {
+  margin-top: 12px;
+}
+@media (max-width: 768px) {
+  .archive-rules-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+</style>

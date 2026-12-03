@@ -26,7 +26,7 @@ const style = computed(() => ({
 
 <style scoped>
 .color-tag--selected {
-  outline: 2px solid var(--bulma-primary);
+  outline: 2px solid var(--j-accent);
   outline-offset: 2px;
 }
 </style>
