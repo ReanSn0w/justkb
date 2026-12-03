@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionMenu from '../ui/ActionMenu.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBoardStore } from '../../stores/board'
 import { mergeFilterQuery } from '../../features/filters'
@@ -19,7 +20,11 @@ function cardURL(id: string, edit = false) {
     query: { return_to: returnTo, ...(edit ? { edit_return: 'board' } : {}) },
   }
 }
-defineEmits<{ move: [direction: -1 | 1] }>()
+const emit = defineEmits<{ move: [column: string] }>()
+function move(event: Event, close: () => void) {
+  emit('move', (event.target as HTMLSelectElement).value)
+  close()
+}
 </script>
 <template>
   <article class="card mb-4" tabindex="0" :aria-label="`JKB-${card.number}: ${card.title}`">
@@ -33,7 +38,7 @@ defineEmits<{ move: [direction: -1 | 1] }>()
         </RouterLink>
         <RouterLink
           :to="cardURL(card.id, true)"
-          class="button is-small is-flex-shrink-0 ml-2"
+          class="button is-small is-flex-shrink-0 ml-2 is-hidden-mobile"
           data-edit-card
           :aria-label="`Редактировать карточку JKB-${card.number}`"
           title="Редактировать карточку"
@@ -52,10 +57,27 @@ defineEmits<{ move: [direction: -1 | 1] }>()
             <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z" />
           </svg>
         </RouterLink>
+        <ActionMenu :label="`Действия карточки JKB-${card.number}`">
+          <template #default="{ close }">
+            <RouterLink class="is-hidden-tablet" :to="cardURL(card.id, true)" @click="close"
+              >Редактировать</RouterLink
+            >
+            <label class="label" :for="`move-${card.id}`">Переместить в…</label>
+            <div class="select">
+              <select :id="`move-${card.id}`" :value="card.column_id" @change="move($event, close)">
+                <option v-for="column in board.columns" :key="column.id" :value="column.id">
+                  {{ column.name }}
+                </option>
+              </select>
+            </div>
+          </template>
+        </ActionMenu>
       </div>
-      <div class="tags mt-4 mb-2">
-        <span v-if="card.epic" class="tag is-link">{{ card.epic.name }}</span>
+      <p v-if="card.epic" class="card-project mt-3">{{ card.epic.name }}</p>
+      <div class="tags mt-3 mb-2">
         <ColorTag v-if="card.group" :color="card.group.color">{{ card.group.name }}</ColorTag>
+      </div>
+      <div class="tags mb-2">
         <span
           v-for="assignee in card.assignees ?? (card.assignee ? [card.assignee] : [])"
           :key="assignee.id"
@@ -69,22 +91,6 @@ defineEmits<{ move: [direction: -1 | 1] }>()
         <ColorTag v-for="tag in card.tags" :key="tag.id" :color="tag.color">
           {{ tag.name }}
         </ColorTag>
-      </div>
-      <div class="buttons are-small is-right mb-0">
-        <button
-          class="button"
-          aria-label="Переместить в предыдущую колонку"
-          @click="$emit('move', -1)"
-        >
-          ←
-        </button>
-        <button
-          class="button"
-          aria-label="Переместить в следующую колонку"
-          @click="$emit('move', 1)"
-        >
-          →
-        </button>
       </div>
     </div>
   </article>
