@@ -33,6 +33,10 @@ describe('token settings', () => {
       },
     })
     await flushPromises()
+    expect(wrapper.get('.token-list').text()).toContain('Выданные токены')
+    expect(wrapper.get('.token-settings-sidebar').text()).toContain('Новый токен')
+    expect(wrapper.get('.token-settings-sidebar').text()).toContain('Remote MCP')
+    expect(wrapper.find('.token-list form').exists()).toBe(false)
     await wrapper.find('input[placeholder="Codex"]').setValue('Agent')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
