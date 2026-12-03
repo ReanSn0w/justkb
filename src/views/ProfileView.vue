@@ -177,8 +177,8 @@ async function savePassword() {
             </div>
             <BaseButton type="submit" :disabled="profileBusy">Сохранить профиль</BaseButton>
           </form>
+          <h3 id="password-heading" class="title is-5">Безопасность</h3>
           <form class="box" aria-labelledby="password-heading" @submit.prevent="savePassword">
-            <h3 id="password-heading" class="title is-5">Безопасность</h3>
             <BaseField label="Текущий пароль" for-id="current-password">
               <input
                 id="current-password"
