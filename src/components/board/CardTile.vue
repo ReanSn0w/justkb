@@ -123,7 +123,9 @@ function move(event: Event, close: () => void) {
           </template>
         </ActionMenu>
       </div>
-      <p v-if="card.epic" class="card-project mt-3">{{ card.epic.name }}</p>
+      <p v-if="card.epic" class="card-project mt-3">
+        <ColorTag :color="card.epic.color">{{ card.epic.name }}</ColorTag>
+      </p>
       <div class="tags mt-3 mb-2">
         <ColorTag v-if="card.group" :color="card.group.color">{{ card.group.name }}</ColorTag>
       </div>

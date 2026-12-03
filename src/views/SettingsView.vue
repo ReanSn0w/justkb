@@ -13,6 +13,8 @@ import UserAvatar from '../components/user/UserAvatar.vue'
 import BotSettings from '../components/admin/BotSettings.vue'
 import ArchiveSettings from '../components/admin/ArchiveSettings.vue'
 import BackupSettings from '../components/admin/BackupSettings.vue'
+import ColorPicker from '../components/ui/ColorPicker.vue'
+import { defaultColor } from '../features/palette'
 import ColorTag from '../components/ui/ColorTag.vue'
 import { useToastStore } from '../stores/toasts'
 type DirectoryTab = 'users' | 'groups' | 'columns' | 'tags'
@@ -49,11 +51,11 @@ const users = ref<User[]>([]),
   columns = ref<BoardColumn[]>([]),
   tags = ref<Tag[]>([]),
   name = ref(''),
-  color = ref('#00d1b2'),
+  color = ref(defaultColor),
   error = ref(''),
   renaming = ref<{ kind: RenameKind; item: RenameItem } | null>(null),
   renameName = ref(''),
-  renameColor = ref('#00d1b2'),
+  renameColor = ref(defaultColor),
   renameError = ref(''),
   renameBusy = ref(false),
   renameInput = ref<HTMLInputElement | null>(null),
@@ -73,7 +75,7 @@ function startCreate() {
     return
   }
   name.value = ''
-  color.value = '#00d1b2'
+  color.value = defaultColor
   allowCreation.value = false
   createError.value = ''
   creating.value = true
@@ -212,13 +214,7 @@ async function saveRename() {
               />
             </BaseField>
             <BaseField v-if="['groups', 'tags'].includes(tab)" label="Цвет">
-              <input
-                v-model="color"
-                aria-label="Цвет"
-                class="input"
-                type="color"
-                :disabled="createBusy"
-              />
+              <ColorPicker v-model="color" :disabled="createBusy" />
             </BaseField>
             <template v-if="tab === 'columns'">
               <label class="checkbox"
@@ -373,13 +369,7 @@ async function saveRename() {
               />
             </BaseField>
             <BaseField v-if="renaming.kind !== 'columns'" label="Цвет">
-              <input
-                v-model="renameColor"
-                aria-label="Цвет"
-                class="input"
-                type="color"
-                :disabled="renameBusy"
-              />
+              <ColorPicker v-model="renameColor" :disabled="renameBusy" />
             </BaseField>
             <template v-else>
               <label class="checkbox"

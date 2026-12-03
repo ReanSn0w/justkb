@@ -1,0 +1,70 @@
+<div id="jkb-icon-options-v2">
+  <label class="palette-label">Цвет экземпляра
+    <select aria-label="Цвет экземпляра">
+      <option value="sapphire">01 · Сапфир</option>
+      <option value="teal">03 · Бирюза</option>
+      <option value="amber">07 · Янтарь</option>
+      <option value="coral">09 · Коралл</option>
+      <option value="plum">11 · Слива</option>
+      <option value="graphite">14 · Графит</option>
+    </select>
+  </label>
+  <div class="viz-carousel" aria-label="Варианты иконки JKB" data-previous-label="Предыдущий" data-next-label="Следующий">
+    <section data-variant="Три колонки · одно поле"><div class="icon-stage" data-count="3"></div></section>
+    <section data-variant="Две колонки · карточки" hidden><div class="icon-stage" data-count="2"></div></section>
+  </div>
+</div>
+<style>
+#jkb-icon-options-v2 {color-scheme:light dark;font:14px/1.5 system-ui,sans-serif;color:light-dark(#20334b,#e8eff7)}
+#jkb-icon-options-v2 .palette-label {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+#jkb-icon-options-v2 select {font:inherit;padding:10px 32px 10px 12px;color:light-dark(#20334b,#e8eff7);background:light-dark(#fff,#202c3b);border:1px solid light-dark(#d4dfeb,#42536a);border-radius:10px;max-width:100%}
+#jkb-icon-options-v2 .icon-stage {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#jkb-icon-options-v2 .theme-stage {display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 16px;border-radius:18px;background:var(--stage-bg);color:var(--stage-ink)}
+#jkb-icon-options-v2 .theme-stage.light {--stage-bg:#e8eef6;--stage-ink:#20334b;--icon-bg:var(--color-light);--icon-fg:#fff}
+#jkb-icon-options-v2 .theme-stage.dark {--stage-bg:#141d29;--stage-ink:#e8eff7;--icon-bg:var(--color-dark);--icon-fg:#141d29}
+#jkb-icon-options-v2 .theme-stage h3 {font-size:15px;font-weight:500;margin:0}
+#jkb-icon-options-v2 figure {margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+#jkb-icon-options-v2 figcaption {font-size:12px}
+#jkb-icon-options-v2 .icon {position:relative;flex-shrink:0;background:var(--icon-bg);overflow:hidden}
+#jkb-icon-options-v2 .shape {position:absolute;background:var(--icon-fg)}
+#jkb-icon-options-v2 .cutout {position:absolute;background:var(--icon-bg)}
+#jkb-icon-options-v2 .small-sizes {display:flex;align-items:end;justify-content:center;gap:28px;min-height:62px}
+@media(max-width:500px){#jkb-icon-options-v2 .icon-stage {grid-template-columns:1fr}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('jkb-icon-options-v2');
+ const palette={sapphire:['#275da8','#9ac1fa'],teal:['#176e70','#80d0c8'],amber:['#946216','#e7bc73'],coral:['#b2474c','#f09da2'],plum:['#86518d','#cfa5db'],graphite:['#586779','#afbdce']};
+ function makeIcon(count,size){
+  const icon=document.createElement('div');icon.className='icon';icon.style.width=size+'px';icon.style.height=size+'px';icon.style.borderRadius=size*.22+'px';icon.setAttribute('role','img');icon.setAttribute('aria-label',(count===3?'Три колонки с одним полем создания':'Две равные колонки с карточками-вырезами')+', '+size+' пикселей');
+  const compact=size<=32;
+  const columns=count===2?[[24,24,23,52],[53,24,23,52]]:[[22,24,16,52],[42,24,16,40],[62,24,16,28]];
+  function rect(cls,x,y,w,h,r){const node=document.createElement('span');node.className=cls;node.setAttribute('aria-hidden','true');Object.assign(node.style,{left:x*size/100+'px',top:y*size/100+'px',width:w*size/100+'px',height:h*size/100+'px',borderRadius:r*size/100+'px'});icon.append(node);}
+  for(const [x,y,w,h] of columns) rect('shape',x,y,w,h,3);
+  if(count===3){
+   const inset=compact?3:3.5;
+   rect('cutout',22+inset,29,16-2*inset,compact?10:8,1.5);
+  }else{
+   const inset=compact?4:4.5;
+   for(const [x,ys] of [[24,[30,47,64]],[53,[30,47]]]){
+    for(const y of ys) rect('cutout',x+inset,y,23-2*inset,compact?9:8,1.5);
+   }
+  }
+  return icon;
+ }
+ for(const stage of root.querySelectorAll('.icon-stage')){
+  const count=Number(stage.dataset.count);
+  for(const mode of ['light','dark']){
+   const panel=document.createElement('section');panel.className='theme-stage '+mode;
+   const heading=document.createElement('h3');heading.textContent=mode==='light'?'Светлая тема':'Тёмная тема';panel.append(heading);
+   const large=document.createElement('figure');large.append(makeIcon(count,180));const cap=document.createElement('figcaption');cap.textContent='180 × 180';large.append(cap);panel.append(large);
+   const small=document.createElement('div');small.className='small-sizes';
+   for(const size of [16,32]){const f=document.createElement('figure');f.append(makeIcon(count,size));const c=document.createElement('figcaption');c.textContent=size+' × '+size;f.append(c);small.append(f);}
+   panel.append(small);stage.append(panel);
+  }
+ }
+ const select=root.querySelector('select');
+ function render(){const pair=palette[select.value]||palette.sapphire;root.style.setProperty('--color-light',pair[0]);root.style.setProperty('--color-dark',pair[1]);}
+ select.addEventListener('change',render);render();
+})();
+</script>

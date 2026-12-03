@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { labelStyle } from '../features/palette'
 import { prepared } from '../features/view-transitions'
 import { onMounted, ref } from 'vue'
 import { epicsApi, type Epic } from '../api'
@@ -58,7 +59,15 @@ onMounted(load)
         >
           <div class="level mb-3">
             <div class="level-left">
-              <h2 :data-transition-key="`project-${epic.id}`" class="title is-5 mb-0">
+              <h2
+                :data-transition-key="`project-${epic.id}`"
+                class="title is-5 mb-0"
+                :style="{
+                  borderLeft: '4px solid',
+                  borderColor: labelStyle(epic.color).color,
+                  paddingLeft: '12px',
+                }"
+              >
                 {{ epic.name }}
               </h2>
             </div>

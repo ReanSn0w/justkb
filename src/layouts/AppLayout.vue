@@ -93,7 +93,7 @@ async function logout() {
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <RouterLink class="navbar-item title is-4 mb-0 has-text-primary" to="/" @click="closeMenus">
+      <RouterLink class="navbar-item navbar-title title is-4 mb-0" to="/" @click="closeMenus">
         {{ systemName }}
       </RouterLink>
     </div>

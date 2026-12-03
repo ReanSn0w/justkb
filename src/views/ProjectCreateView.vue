@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { epicsApi } from '../api'
 import { useToastStore } from '../stores/toasts'
 import BaseButton from '../components/ui/BaseButton.vue'
+import ColorPicker from '../components/ui/ColorPicker.vue'
+import { defaultColor } from '../features/palette'
 import BaseField from '../components/ui/BaseField.vue'
 const router = useRouter(),
   toasts = useToastStore()
@@ -11,6 +13,7 @@ const name = ref(''),
   description = ref(''),
   creating = ref(false),
   createError = ref('')
+const color = ref(defaultColor)
 const files = ref<File[]>([])
 const createdId = ref('')
 const maxBytes = Number(import.meta.env.VITE_MAX_UPLOAD_BYTES || 25 * 1024 * 1024)
@@ -34,7 +37,7 @@ async function create() {
       const epic = await epicsApi.create({
         name: name.value.trim(),
         description: description.value.trim() || null,
-        color: '#00d1b2',
+        color: color.value,
         is_archived: false,
       })
       createdId.value = epic.id
@@ -83,6 +86,9 @@ async function create() {
             :disabled="creating || !!createdId"
           />
         </BaseField>
+        <BaseField label="Цвет"
+          ><ColorPicker v-model="color" :disabled="creating || !!createdId"
+        /></BaseField>
         <BaseField label="Описание" for-id="project-description">
           <textarea
             id="project-description"

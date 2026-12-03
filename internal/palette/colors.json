@@ -1,0 +1,212 @@
+[
+  {
+    "number": 1,
+    "name": "Сапфир",
+    "key": "sapphire",
+    "light": {
+      "accent": "#275da8",
+      "soft": "#dce8f8",
+      "text": "#244c80"
+    },
+    "dark": {
+      "accent": "#9ac1fa",
+      "soft": "#243c5a",
+      "text": "#b9d5ff"
+    }
+  },
+  {
+    "number": 2,
+    "name": "Лазурь",
+    "key": "azure",
+    "light": {
+      "accent": "#166b91",
+      "soft": "#d8edf7",
+      "text": "#205873"
+    },
+    "dark": {
+      "accent": "#82c9ee",
+      "soft": "#203f50",
+      "text": "#afe1fa"
+    }
+  },
+  {
+    "number": 3,
+    "name": "Бирюза",
+    "key": "teal",
+    "light": {
+      "accent": "#176e70",
+      "soft": "#d8eeeb",
+      "text": "#205b59"
+    },
+    "dark": {
+      "accent": "#80d0c8",
+      "soft": "#213f40",
+      "text": "#a6e4dc"
+    }
+  },
+  {
+    "number": 4,
+    "name": "Изумруд",
+    "key": "emerald",
+    "light": {
+      "accent": "#267047",
+      "soft": "#deefe3",
+      "text": "#285b3a"
+    },
+    "dark": {
+      "accent": "#8bd3a5",
+      "soft": "#263f32",
+      "text": "#b3e7c3"
+    }
+  },
+  {
+    "number": 5,
+    "name": "Шалфей",
+    "key": "sage",
+    "light": {
+      "accent": "#607344",
+      "soft": "#e9eedc",
+      "text": "#4d5d37"
+    },
+    "dark": {
+      "accent": "#b4c88c",
+      "soft": "#363e2a",
+      "text": "#d0dfb0"
+    }
+  },
+  {
+    "number": 6,
+    "name": "Олива",
+    "key": "olive",
+    "light": {
+      "accent": "#77702e",
+      "soft": "#f0ecd1",
+      "text": "#635c27"
+    },
+    "dark": {
+      "accent": "#cfc17a",
+      "soft": "#423d26",
+      "text": "#e7dba4"
+    }
+  },
+  {
+    "number": 7,
+    "name": "Янтарь",
+    "key": "amber",
+    "light": {
+      "accent": "#946216",
+      "soft": "#f8ebce",
+      "text": "#785217"
+    },
+    "dark": {
+      "accent": "#e7bc73",
+      "soft": "#493b24",
+      "text": "#f3d59f"
+    }
+  },
+  {
+    "number": 8,
+    "name": "Терракота",
+    "key": "terracotta",
+    "light": {
+      "accent": "#a65332",
+      "soft": "#f7e3d9",
+      "text": "#80432d"
+    },
+    "dark": {
+      "accent": "#eca386",
+      "soft": "#4b332c",
+      "text": "#f5c2aa"
+    }
+  },
+  {
+    "number": 9,
+    "name": "Коралл",
+    "key": "coral",
+    "light": {
+      "accent": "#b2474c",
+      "soft": "#fae1e1",
+      "text": "#893c43"
+    },
+    "dark": {
+      "accent": "#f09da2",
+      "soft": "#4c2f38",
+      "text": "#f9c0c4"
+    }
+  },
+  {
+    "number": 10,
+    "name": "Роза",
+    "key": "rose",
+    "light": {
+      "accent": "#a84470",
+      "soft": "#f5dfeb",
+      "text": "#803957"
+    },
+    "dark": {
+      "accent": "#e9a0be",
+      "soft": "#472f42",
+      "text": "#f3c2d7"
+    }
+  },
+  {
+    "number": 11,
+    "name": "Слива",
+    "key": "plum",
+    "light": {
+      "accent": "#86518d",
+      "soft": "#eddfef",
+      "text": "#683f70"
+    },
+    "dark": {
+      "accent": "#cfa5db",
+      "soft": "#3c3049",
+      "text": "#e4c4ed"
+    }
+  },
+  {
+    "number": 12,
+    "name": "Лаванда",
+    "key": "lavender",
+    "light": {
+      "accent": "#6d5aa8",
+      "soft": "#e7e2f5",
+      "text": "#554583"
+    },
+    "dark": {
+      "accent": "#b9aaf0",
+      "soft": "#34334f",
+      "text": "#d4caf9"
+    }
+  },
+  {
+    "number": 13,
+    "name": "Индиго",
+    "key": "indigo",
+    "light": {
+      "accent": "#4f61a3",
+      "soft": "#e1e7f7",
+      "text": "#3f4e82"
+    },
+    "dark": {
+      "accent": "#a7b8ef",
+      "soft": "#2d3853",
+      "text": "#c8d3fa"
+    }
+  },
+  {
+    "number": 14,
+    "name": "Графит",
+    "key": "graphite",
+    "light": {
+      "accent": "#586779",
+      "soft": "#e4e9ee",
+      "text": "#475665"
+    },
+    "dark": {
+      "accent": "#afbdce",
+      "soft": "#323e4b",
+      "text": "#d0dae7"
+    }
+  }
+]

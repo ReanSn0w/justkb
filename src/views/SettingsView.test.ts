@@ -168,13 +168,14 @@ describe('settings directories', () => {
     expect(wrapper.find('#directory-create').exists()).toBe(false)
     await wrapper.get('.settings-block-header button').trigger('click')
     await wrapper.get('#directory-create input:not([type="color"])').setValue('Новая запись')
-    await wrapper.get('#directory-create input[type="color"]').setValue('#123456')
+    await wrapper.get('#directory-create .color-picker-trigger').trigger('click')
+    await wrapper.get('[aria-label="Изумруд"]').trigger('click')
     await wrapper.get('#directory-create').trigger('submit')
     await flushPromises()
 
     expect(directoryApi[methodName]).toHaveBeenCalledWith({
       name: 'Новая запись',
-      color: '#123456',
+      color: '#267047',
     })
   })
 
@@ -195,13 +196,14 @@ describe('settings directories', () => {
       .find((item) => item.text() === 'Редактировать')!
       .trigger('click')
     await flushPromises()
-    await wrapper.get('.modal input[type="color"]').setValue('#123456')
+    await wrapper.get('.modal .color-picker-trigger').trigger('click')
+    await wrapper.get('[aria-label="Изумруд"]').trigger('click')
     await wrapper.get('.modal form').trigger('submit')
     await flushPromises()
 
     const updateMethod = vi.mocked(directoryApi[methodName])
     expect(updateMethod).toHaveBeenCalled()
     expect(updateMethod.mock.calls[0]?.[0]).toBe(id)
-    expect(updateMethod.mock.calls[0]?.[1]).toMatchObject({ color: '#123456' })
+    expect(updateMethod.mock.calls[0]?.[1]).toMatchObject({ color: '#267047' })
   })
 })

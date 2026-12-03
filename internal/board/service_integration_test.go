@@ -157,3 +157,34 @@ func TestEpicRejectsStaleUpdate(t *testing.T) {
 		t.Fatalf("current=%+v err=%v", current, err)
 	}
 }
+
+func TestPaletteAndLegacyColorRoundTrip(t *testing.T) {
+	service := NewService(testdb.Open(t).DB)
+	ctx := context.Background()
+	for _, color := range []string{"#aBc123", "#275da8"} {
+		tag, err := service.SaveTag(ctx, "", "Original"+color, color)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tag, err = service.SaveTag(ctx, tag.ID, "Renamed"+color, tag.Color)
+		if err != nil || tag.Color != color {
+			t.Fatalf("tag color changed: %+v %v", tag, err)
+		}
+		group, err := service.SaveGroup(ctx, "", "Original"+color, color, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		group, err = service.SaveGroup(ctx, group.ID, "Renamed"+color, group.Color, nil)
+		if err != nil || group.Color != color {
+			t.Fatalf("group color changed: %+v %v", group, err)
+		}
+		epic, err := service.SaveEpic(ctx, "", "Original"+color, color, nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		epic, err = service.SaveEpic(ctx, epic.ID, "Renamed"+color, epic.Color, nil, false, EpicSaveOptions{ExpectedVersion: epic.Version})
+		if err != nil || epic.Color != color {
+			t.Fatalf("project color changed: %+v %v", epic, err)
+		}
+	}
+}

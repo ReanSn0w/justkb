@@ -23,7 +23,7 @@ describe('project directory', () => {
           id: 'e1',
           name: 'Platform',
           description: 'Shared services',
-          color: '#00d1b2',
+          color: '#275da8',
           is_archived: false,
           card_count: 3,
           version: 1,
@@ -71,7 +71,7 @@ describe('project directory', () => {
         id: 'created-project',
         name: 'Release',
         description: 'Next milestone',
-        color: '#00d1b2',
+        color: '#275da8',
         is_archived: false,
         card_count: 0,
         completed_card_count: 0,
@@ -124,7 +124,7 @@ describe('project directory', () => {
         expect(epicsApi.create).toHaveBeenCalledWith({
           name: 'Release',
           description: 'Next milestone',
-          color: '#00d1b2',
+          color: '#275da8',
           is_archived: false,
         })
         expect(router.currentRoute.value.path).toBe('/projects/created-project')
