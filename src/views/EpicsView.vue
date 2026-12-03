@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { labelStyle } from '../features/palette'
+import { labelStyle, progressColor } from '../features/palette'
 import { prepared } from '../features/view-transitions'
 import { onMounted, ref } from 'vue'
 import { epicsApi, type Epic } from '../api'
@@ -64,7 +64,7 @@ onMounted(load)
                 class="title is-5 mb-0"
                 :style="{
                   borderLeft: '4px solid',
-                  borderColor: labelStyle(epic.color).color,
+                  borderColor: labelStyle(epic.color).backgroundColor,
                   paddingLeft: '12px',
                 }"
               >
@@ -88,7 +88,12 @@ onMounted(load)
               <strong class="is-size-7">{{ completionPercent(epic) }}%</strong>
             </div>
           </div>
-          <progress class="progress is-primary is-small" :value="completionPercent(epic)" max="100">
+          <progress
+            :style="{ '--progress-color': progressColor(epic.color) }"
+            class="progress is-primary is-small"
+            :value="completionPercent(epic)"
+            max="100"
+          >
             {{ completionPercent(epic) }}%
           </progress>
         </RouterLink>

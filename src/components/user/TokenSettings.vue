@@ -7,6 +7,10 @@ import BaseDialog from '../ui/BaseDialog.vue'
 import BaseField from '../ui/BaseField.vue'
 
 const items = ref<ApiToken[]>([])
+const showInactive = ref(false)
+const visibleItems = computed(() =>
+  items.value.filter((item) => showInactive.value || status(item) === 'активен'),
+)
 const name = ref('')
 const read = ref(true)
 const write = ref(false)
@@ -56,8 +60,12 @@ function status(item: ApiToken) {
   <div class="token-settings-layout">
     <section class="token-list" aria-label="Выданные токены">
       <h3 id="issued-tokens-heading" class="title is-5">Выданные токены</h3>
+      <label class="checkbox mb-4">
+        <input v-model="showInactive" type="checkbox" role="switch" :aria-checked="showInactive" />
+        Показывать отозванные и истёкшие
+      </label>
       <div class="box" aria-labelledby="issued-tokens-heading">
-        <article v-for="item in items" :key="item.id" class="media">
+        <article v-for="item in visibleItems" :key="item.id" class="media">
           <div class="media-content">
             <div class="content">
               <p>
@@ -83,7 +91,9 @@ function status(item: ApiToken) {
             </BaseButton>
           </div>
         </article>
-        <p v-if="!items.length" class="has-text-grey">Токенов пока нет.</p>
+        <p v-if="!visibleItems.length" class="has-text-grey">
+          {{ showInactive ? 'Токенов пока нет.' : 'Активных токенов пока нет.' }}
+        </p>
       </div>
     </section>
     <div class="token-settings-sidebar">

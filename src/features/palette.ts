@@ -17,12 +17,9 @@ export function labelStyle(value: string) {
       }
     : { backgroundColor: value, color: contrastTextColor(value) }
 }
-export function swatchStyle(value: string) {
+// Picker samples preview the actual label fill in the current theme.
+export const swatchStyle = labelStyle
+export function progressColor(value: string) {
   const family = colorFamily(value)
-  return family
-    ? {
-        backgroundColor: `light-dark(${family.light.accent}, ${family.dark.accent})`,
-        color: 'light-dark(#ffffff, #141d29)',
-      }
-    : { backgroundColor: value, color: contrastTextColor(value) }
+  return family ? `light-dark(${family.light.accent}, ${family.dark.accent})` : value
 }

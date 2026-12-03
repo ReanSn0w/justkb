@@ -231,7 +231,7 @@ async function rotate() {
         <BaseButton tone="quiet" :disabled="busy" @click="closeCreate">Отмена</BaseButton>
       </template>
     </BaseDialog>
-    <section class="box" aria-labelledby="bots-list-heading">
+    <section class="box settings-entity-list" aria-labelledby="bots-list-heading">
       <p v-if="!users.length">Ботов пока нет.</p>
       <article v-for="user in users" :key="user.id" class="media">
         <div class="media-left"><UserAvatar :user="user" :size="48" /></div>
