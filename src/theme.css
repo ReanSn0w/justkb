@@ -1030,9 +1030,6 @@ hr {
   .app-workspace #main-content {
     transition: transform 0.18s ease;
   }
-  .mobile-blocked {
-    height: calc(100dvh - var(--j-header));
-  }
   .inspector-open #main-content {
     transform: translateX(calc(-100vw + 36px));
   }
@@ -1040,10 +1037,10 @@ hr {
     transform: translateX(calc(100vw - 36px));
   }
   .side-panel {
-    position: absolute;
-    top: 0;
+    position: fixed;
+    top: var(--j-header);
     bottom: 0;
-    width: calc(100% - 36px);
+    width: calc(100vw - 36px);
     height: calc(100dvh - var(--j-header));
     z-index: 25;
     padding: 20px;
@@ -1055,8 +1052,8 @@ hr {
     left: 0;
   }
   .interaction-shield {
-    position: absolute;
-    inset: 0;
+    position: fixed;
+    inset: var(--j-header) 0 0;
     z-index: 20;
     touch-action: none;
   }
