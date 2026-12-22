@@ -14,7 +14,7 @@ func (s *services) addArchiveTools(server *mcp.Server) {
 		page, err := s.archive.List(ctx, input)
 		return domainResult(page, err)
 	})
-	addTool(server, &mcp.Tool{Name: "restore_epic", Description: "Restore a project. Admin only. Read its version and restorable_cards first; choose project_only or with_cards."}, func(ctx context.Context, _ *mcp.CallToolRequest, input struct {
+	addTool(server, &mcp.Tool{Name: "restore_epic", Description: "Restore a project. Requires cards:write. Read its version and restorable_cards first; choose project_only or with_cards."}, func(ctx context.Context, _ *mcp.CallToolRequest, input struct {
 		EpicID          string `json:"epic_id"`
 		ExpectedVersion int64  `json:"expected_version"`
 		Mode            string `json:"mode"`
@@ -22,9 +22,6 @@ func (s *services) addArchiveTools(server *mcp.Server) {
 		p, result := principalWithScope(ctx, "cards:write")
 		if result != nil {
 			return result, nil, nil
-		}
-		if p.User.Role != "admin" {
-			return errorResult("forbidden", nil), nil, nil
 		}
 		if err := s.archive.RestoreProject(ctx, archive.Actor{UserID: p.User.ID, TokenID: p.TokenID}, input.EpicID, input.ExpectedVersion, input.Mode); err != nil {
 			return domainResult(nil, err)

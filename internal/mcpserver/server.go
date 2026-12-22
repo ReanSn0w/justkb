@@ -155,13 +155,13 @@ func (s *services) addTools(server *mcp.Server) {
 		}
 		return saveEpic(ctx, principal, epicInput{DefaultAssigneeID: input.DefaultAssigneeID, Name: input.Name, Description: input.Description, Color: input.Color, IsArchived: input.IsArchived})
 	})
-	addTool(server, &mcp.Tool{Name: "update_epic", Description: "Update a project. Read it first and provide the complete state. Admin only.", Annotations: closedWorld}, func(ctx context.Context, _ *mcp.CallToolRequest, input epicInput) (*mcp.CallToolResult, any, error) {
+	addTool(server, &mcp.Tool{Name: "update_epic", Description: "Update a project. Read it first and provide the complete state. Requires cards:write.", Annotations: closedWorld}, func(ctx context.Context, _ *mcp.CallToolRequest, input epicInput) (*mcp.CallToolResult, any, error) {
 		principal, result := principalWithScope(ctx, "cards:write")
 		if result != nil {
 			return result, nil, nil
 		}
-		if principal.User.Role != "admin" {
-			return errorResult("forbidden", nil), nil, nil
+		if input.EpicID == "" {
+			return errorResult("validation_failed", map[string]any{"field": "epic_id"}), nil, nil
 		}
 		return saveEpic(ctx, principal, input)
 	})

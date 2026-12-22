@@ -11,7 +11,6 @@ import BaseField from '../components/ui/BaseField.vue'
 import StatusState from '../components/ui/StatusState.vue'
 import { prepared } from '../features/view-transitions'
 import { renderMarkdown } from '../features/markdown'
-import { useSessionStore } from '../stores/session'
 import { boardReturnURL } from '../features/filters'
 import { archiveError } from '../features/archive'
 import RestoreProjectDialog from '../components/archive/RestoreProjectDialog.vue'
@@ -20,7 +19,6 @@ import { useToastStore } from '../stores/toasts'
 
 const route = useRoute()
 const router = useRouter()
-const session = useSessionStore()
 const toasts = useToastStore()
 const epic = ref<Epic | null>(
   prepared.project?.id === String(route.params.id) ? structuredClone(prepared.project) : null,
@@ -29,7 +27,6 @@ const cards = ref<Card[]>([])
 const columns = ref<BoardColumn[]>([])
 const loading = ref(!epic.value)
 const error = ref('')
-const isAdmin = computed(() => session.user?.role === 'admin')
 const editing = computed(() => route.name === 'project-edit' && !epic.value?.is_archived)
 const returnTo = computed(() =>
   typeof route.query.return_to === 'string' &&
@@ -82,7 +79,7 @@ onMounted(async () => {
 })
 
 async function save() {
-  if (!epic.value || !isAdmin.value) return
+  if (!epic.value || !editing.value) return
   try {
     const current = epic.value
     const updated = await epicsApi.update(current.id, {
@@ -107,7 +104,7 @@ async function save() {
 }
 
 async function toggleArchive() {
-  if (!epic.value || !isAdmin.value) return
+  if (!epic.value) return
   try {
     if (epic.value.is_archived) {
       restoring.value = await epicsApi.get(epic.value.id)
@@ -160,19 +157,12 @@ async function cancelEdit() {
             {{ editing ? 'Редактировать проект' : epic.name }}
           </h1>
           <div class="level-right">
-            <BaseButton v-if="epic.is_archived && isAdmin" @click="toggleArchive"
-              >Восстановить</BaseButton
-            >
+            <BaseButton v-if="epic.is_archived" @click="toggleArchive">Восстановить</BaseButton>
             <div v-else-if="editing" class="buttons">
-              <BaseButton tone="quiet" @click="toggleArchive">
-                {{ epic.is_archived ? 'Восстановить' : 'В архив' }}
-              </BaseButton>
+              <BaseButton tone="quiet" @click="toggleArchive">В архив</BaseButton>
               <BaseButton type="submit" form="project-edit-form">Сохранить</BaseButton>
             </div>
-            <BaseButton
-              v-else-if="isAdmin && !epic.is_archived"
-              @click="router.push(`/projects/${epic.id}/edit`)"
-            >
+            <BaseButton v-else @click="router.push(`/projects/${epic.id}/edit`)">
               Редактировать
             </BaseButton>
           </div>

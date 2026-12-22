@@ -26,7 +26,6 @@ const routes: RouteRecordRaw[] = [
         path: 'projects/:id/edit',
         name: 'project-edit',
         component: () => import('./views/EpicView.vue'),
-        meta: { admin: true },
       },
       { path: 'projects/:id', name: 'project', component: () => import('./views/EpicView.vue') },
       { path: 'epics', redirect: '/projects' },

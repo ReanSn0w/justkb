@@ -171,7 +171,7 @@ func TestRESTContractIntegration(t *testing.T) {
 	}
 }
 
-func TestMemberProjectCreation(t *testing.T) {
+func TestMemberProjectLifecycle(t *testing.T) {
 	testDatabase := testdb.Open(t)
 	db := testDatabase.DB
 	if _, err := board.NewService(db).CreateUser(context.Background(), "member", "Member", "", "member", "correct horse battery staple"); err != nil {
@@ -222,8 +222,22 @@ func TestMemberProjectCreation(t *testing.T) {
 	}
 
 	updated := request(handler, http.MethodPatch, path+"/"+project.ID, `{"name":"Renamed","color":"#00d1b2","expected_version":1}`, cookies[0], session.CSRF)
-	if updated.Code != http.StatusForbidden || !strings.Contains(updated.Body.String(), `"forbidden"`) {
+	if updated.Code != http.StatusOK || !strings.Contains(updated.Body.String(), `"name":"Renamed"`) {
 		t.Fatalf("update as member: status = %d, body = %s", updated.Code, updated.Body.String())
+	}
+	url := path + "/" + project.ID
+	archive := `{"name":"Renamed","color":"#00d1b2","expected_version":2,"is_archived":true}`
+	if r := request(handler, http.MethodPatch, url, archive, cookies[0], ""); r.Code != http.StatusForbidden {
+		t.Fatalf("archive without CSRF: %d", r.Code)
+	}
+	if r := request(handler, http.MethodPatch, url, archive, cookies[0], session.CSRF); r.Code != http.StatusOK {
+		t.Fatalf("archive: %d %s", r.Code, r.Body.String())
+	}
+	if r := request(handler, http.MethodPost, url+"/restore", `{"expected_version":3,"mode":"project_only"}`, cookies[0], session.CSRF); r.Code != http.StatusOK {
+		t.Fatalf("restore: %d %s", r.Code, r.Body.String())
+	}
+	if r := request(handler, http.MethodPatch, url, archive, cookies[0], session.CSRF); r.Code != http.StatusConflict {
+		t.Fatalf("stale archive: %d %s", r.Code, r.Body.String())
 	}
 }
 

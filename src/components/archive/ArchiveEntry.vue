@@ -5,7 +5,6 @@ import BaseButton from '../ui/BaseButton.vue'
 const props = defineProps<{
   entry: ArchiveEvent
   returnTo: string
-  admin: boolean
   busy?: boolean
 }>()
 const emit = defineEmits<{ restore: [ArchiveEvent] }>()
@@ -81,7 +80,7 @@ async function toggle() {
         <p v-if="!entry.is_archived" class="is-size-7 mt-1">Сейчас вне архива</p>
       </div>
       <BaseButton
-        v-if="entry.is_archived && (entry.entity_type === 'card' || admin)"
+        v-if="entry.is_archived"
         tone="quiet"
         :disabled="busy"
         @click="emit('restore', entry)"
@@ -98,7 +97,6 @@ async function toggle() {
           :key="child.id"
           :entry="child"
           :return-to="returnTo"
-          :admin="admin"
           :busy="busy"
           @restore="emit('restore', $event)"
         />

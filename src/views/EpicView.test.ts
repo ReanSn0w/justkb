@@ -103,14 +103,17 @@ describe('project details', () => {
       cursor: 'next',
     })
     expect(wrapper.text()).toContain('Открыть на доске')
+    expect(wrapper.get('header').text()).toContain('Редактировать')
     expect(wrapper.text()).toContain('Backlog')
     expect(wrapper.text()).toContain('Done')
     expect(wrapper.findAll('progress').map((item) => item.attributes('value'))).toEqual(['2', '1'])
     expect(wrapper.text()).not.toContain('Task 1')
   })
 
-  it('hides comments while editing the project', async () => {
+  it('allows editing without admin privileges and hides comments in the editor', async () => {
     mockedRoute.name = 'project-edit'
+    const project = await epicsApi.get('project-1')
+    vi.mocked(epicsApi.update).mockResolvedValue({ ...project, name: 'Renamed', version: 2 })
     const wrapper = mount(EpicView, {
       global: {
         plugins: [createPinia()],
@@ -124,5 +127,12 @@ describe('project details', () => {
     await flushPromises()
 
     expect(wrapper.find('comment-panel-stub').exists()).toBe(false)
+    expect(wrapper.get('header').text()).toContain('В архив')
+    await wrapper.get('#project-name').setValue('Renamed')
+    await wrapper.get('#project-edit-form').trigger('submit')
+    expect(epicsApi.update).toHaveBeenCalledWith(
+      'project-1',
+      expect.objectContaining({ name: 'Renamed', expected_version: 1 }),
+    )
   })
 })

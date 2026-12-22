@@ -208,7 +208,7 @@ func TestMCPIntegration(t *testing.T) {
 	}
 }
 
-func TestMemberProjectCreation(t *testing.T) {
+func TestMemberProjectWrites(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t).DB
 	boardService := board.NewService(db)
@@ -283,12 +283,16 @@ func TestMemberProjectCreation(t *testing.T) {
 			t.Fatalf("original project changed: project = %+v, err = %v", saved, err)
 		}
 
-		for _, id := range []string{project.ID, ""} {
-			checkError(t, session, &mcp.CallToolParams{
-				Name:      "update_epic",
-				Arguments: map[string]any{"epic_id": id, "name": "Renamed", "expected_version": project.Version, "restore_mode": ""},
-			}, "forbidden")
+		update := &mcp.CallToolParams{Name: "update_epic", Arguments: map[string]any{"epic_id": original.ID, "name": "Renamed", "expected_version": original.Version}}
+		checkError(t, connect(t, "cards:read"), update, "insufficient_scope")
+		if result, err := session.CallTool(ctx, update); err != nil || result.IsError {
+			t.Fatalf("update project: result = %+v, err = %v", result, err)
 		}
+		saved, err = boardService.GetEpic(ctx, original.ID)
+		if err != nil || saved.Name != "Renamed" || saved.Version != original.Version+1 {
+			t.Fatalf("updated project = %+v, err = %v", saved, err)
+		}
+		checkError(t, session, &mcp.CallToolParams{Name: "update_epic", Arguments: map[string]any{"epic_id": "", "name": "Not a creation", "expected_version": 1}}, "validation_failed")
 	})
 
 	t.Run("read scope", func(t *testing.T) {
@@ -305,7 +309,7 @@ func TestArchiveToolsEnforceRoleAndScope(t *testing.T) {
 		readOK, restoreOK bool
 	}{
 		{"admin", "admin", []string{"cards:read", "cards:write"}, true, true},
-		{"member", "member", []string{"cards:read", "cards:write"}, true, false},
+		{"member", "member", []string{"cards:read", "cards:write"}, true, true},
 		{"read-only", "admin", []string{"cards:read"}, true, false},
 		{"write-only", "admin", []string{"cards:write"}, false, true},
 	} {

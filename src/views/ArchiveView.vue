@@ -4,7 +4,6 @@ import { usePanelStore } from '../stores/panels'
 import { useRoute, useRouter } from 'vue-router'
 import { archiveApi, cardsApi, epicsApi, type ArchiveEvent, type Epic } from '../api'
 import { archiveError, archiveFilters } from '../features/archive'
-import { useSessionStore } from '../stores/session'
 import { useBoardStore } from '../stores/board'
 import BaseButton from '../components/ui/BaseButton.vue'
 import BaseField from '../components/ui/BaseField.vue'
@@ -12,7 +11,6 @@ import ArchiveEntry from '../components/archive/ArchiveEntry.vue'
 import RestoreProjectDialog from '../components/archive/RestoreProjectDialog.vue'
 const route = useRoute(),
   router = useRouter(),
-  session = useSessionStore(),
   board = useBoardStore()
 const items = ref<ArchiveEvent[]>([]),
   projects = ref<Epic[]>([]),
@@ -214,7 +212,6 @@ async function restored() {
             :key="entry.id"
             :entry="entry"
             :return-to="route.fullPath"
-            :admin="session.user?.role === 'admin'"
             :busy="busy"
             @restore="restore"
           />

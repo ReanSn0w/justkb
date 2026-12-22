@@ -42,6 +42,7 @@ async function setup() {
     routes: [
       { path: '/archive', component: ArchiveView },
       { path: '/cards/:id', component: { template: '<p>Card</p>' } },
+      { path: '/projects/:id', component: { template: '<p>Project</p>' } },
     ],
   })
   await router.push('/archive?q=work&history=true')
@@ -56,6 +57,15 @@ async function setup() {
   await flushPromises()
   return { wrapper, router, board }
 }
+it('allows project restoration without admin privileges', async () => {
+  vi.mocked(archiveApi.list).mockResolvedValue({
+    items: [{ ...entry, entity_type: 'project', number: null }],
+    next_cursor: null,
+  })
+  const { wrapper } = await setup()
+  expect(wrapper.text()).toContain('Восстановить')
+  wrapper.unmount()
+})
 it('reads URL filters, preserves return URL and has accessible timeline', async () => {
   const { wrapper, router } = await setup()
   expect(archiveApi.list).toHaveBeenCalledWith(
