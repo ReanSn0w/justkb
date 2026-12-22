@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { useSessionStore } from './session'
 import { defineStore } from 'pinia'
 import {
   ApiError,
@@ -105,10 +106,14 @@ export const useBoardStore = defineStore('board', () => {
     }
   }
   async function create(column_id: string, title: string) {
-    const epicID = filters.value.epic_id
+    const { epic_id: epicID, group_id, assignee_id, tag_ids } = filters.value
+    const selected = assignee_id === 'me' ? useSessionStore().user?.id : assignee_id
     const card = await cardsApi.create({
       title,
       column_id,
+      group_id: group_id && group_id !== 'none' ? group_id : undefined,
+      assignee_ids: selected === 'none' ? [] : selected ? [selected] : undefined,
+      tag_ids: tag_ids?.length ? [...tag_ids] : undefined,
       epic_id: epicID && epicID !== 'none' ? epicID : undefined,
     })
     cards.value.push(card)

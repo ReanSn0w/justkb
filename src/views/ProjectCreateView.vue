@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectAssignee from '../components/ProjectAssignee.vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { epicsApi } from '../api'
@@ -13,6 +14,7 @@ const name = ref(''),
   description = ref(''),
   creating = ref(false),
   createError = ref('')
+const assignee = ref('')
 const color = ref(defaultColor)
 const files = ref<File[]>([])
 const createdId = ref('')
@@ -37,6 +39,7 @@ async function create() {
       const epic = await epicsApi.create({
         name: name.value.trim(),
         description: description.value.trim() || null,
+        default_assignee_id: assignee.value || undefined,
         color: color.value,
         is_archived: false,
       })
@@ -89,6 +92,7 @@ async function create() {
         <BaseField label="Цвет"
           ><ColorPicker v-model="color" :disabled="creating || !!createdId"
         /></BaseField>
+        <ProjectAssignee v-model="assignee" :disabled="creating || !!createdId" />
         <BaseField label="Описание" for-id="project-description">
           <textarea
             id="project-description"

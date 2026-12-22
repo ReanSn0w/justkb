@@ -25,7 +25,7 @@ func TestSQLiteMigrationsRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if version != 9 {
+	if version != 10 {
 		t.Fatalf("version=%d", version)
 	}
 	if err := goose.DownTo(db, directory, 0); err != nil {

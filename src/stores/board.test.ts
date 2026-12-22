@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cardsApi, directoryApi, epicsApi, type Card } from '../api'
+import { useSessionStore } from './session'
 import { useBoardStore } from './board'
 vi.mock('../api', async () => {
   const actual = await vi.importActual<typeof import('../api')>('../api')
@@ -111,6 +112,35 @@ describe('board store', () => {
       title: 'Project task',
       column_id: 'a',
       epic_id: 'project-1',
+    })
+  })
+  it('copies actionable filters and explicitly overrides the project assignee', async () => {
+    const store = useBoardStore()
+    useSessionStore().user = { id: 'u' } as NonNullable<ReturnType<typeof useSessionStore>['user']>
+    vi.mocked(cardsApi.create).mockResolvedValue(card)
+    store.filters = {
+      epic_id: 'p',
+      group_id: 'g',
+      assignee_id: 'me',
+      tag_ids: ['x', 'y'],
+      q: 'search',
+    }
+    await store.create('a', 'Title')
+    expect(cardsApi.create).toHaveBeenLastCalledWith({
+      title: 'Title',
+      column_id: 'a',
+      epic_id: 'p',
+      group_id: 'g',
+      assignee_ids: ['u'],
+      tag_ids: ['x', 'y'],
+    })
+    store.filters = { epic_id: 'p', group_id: 'none', assignee_id: 'none' }
+    await store.create('a', 'Title')
+    expect(cardsApi.create).toHaveBeenLastCalledWith({
+      title: 'Title',
+      column_id: 'a',
+      epic_id: 'p',
+      assignee_ids: [],
     })
   })
   it('applies refreshed cards promptly while keeping a readable refresh state', async () => {

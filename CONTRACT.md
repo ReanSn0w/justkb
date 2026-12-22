@@ -52,7 +52,7 @@ JKB — одна общая kanban-доска для небольшой кома
 | User | `id`, `username`, `display_name`, `role`, `is_active` | `email`, `avatar_url` |
 | Group | `id`, `name`, `color` | `description` |
 | Column | `id`, `name`, `position` | `wip_limit` |
-| Project (`Epic` в API) | `id`, `name`, `color`, `is_archived`, `version`, `card_count`, `completed_card_count` | `description`, `attachments` |
+| Project (`Epic` в API) | `id`, `name`, `color`, `is_archived`, `version`, `card_count`, `completed_card_count` | `description`, `attachments`, `default_assignee_id` |
 | Tag | `id`, `name`, `color` | — |
 | Card | `id`, `number`, `title`, `description`, `column_id`, `position`, `version`, `is_archived` | `epic_id`, `group_id`, `assignee_id`, `due_at` |
 | Attachment | `id`, `original_name`, `media_type`, `size`, `created_by` | `card_id` или `epic_id` |
@@ -117,7 +117,8 @@ JKB — одна общая kanban-доска для небольшой кома
 |---|---|---|
 | `POST` | `/auth/login` | Создать веб-сессию |
 | `POST` | `/auth/logout` | Завершить текущую сессию |
-| `GET` | `/auth/me` | Получить профиль, группы и CSRF-токен |
+| `GET` | `/auth/me` | Получить профиль, группы, board_filters и CSRF-токен |
+| `PUT` | `/auth/board-filters` | Заменить личные фильтры доски, вернуть сохранённый объект. Пустой объект удаляет настройки. |
 | `PATCH` | `/auth/profile` | Изменить своё отображаемое имя |
 | `POST` | `/auth/avatar` | Загрузить свой аватар (`multipart/form-data`, поле `file`) |
 | `DELETE` | `/auth/avatar` | Удалить свой аватар |
@@ -180,6 +181,10 @@ JKB — одна общая kanban-доска для небольшой кома
   "due_at": null
 }
 ```
+
+REST и MCP (`create_epic`, `update_epic`) принимают `default_assignee_id` — ID активного пользователя. Пустая строка снимает назначение, пропуск или null при обновлении сохраняет его. При создании карточки без исполнителей проект задаёт исполнителя, если тот ещё активен. Явное назначение имеет приоритет, `assignee_ids: []` отключает наследование. Существующие задачи не меняются.
+
+`POST /auth/login` и `GET /auth/me` возвращают `board_filters` текущего пользователя. Поля совпадают с фильтрами доски (`epic_id`, `group_id`, `assignee_id`, `column_id`, `q`, массив `tag_ids`, флаг `archived`), до 4096 байт сериализованного JSON. Явные фильтры URL имеют приоритет. Быстрое создание берёт проект, команду, исполнителя и теги из текущих фильтров, колонку из формы. «Мои задачи» назначает текущего пользователя, «Без исполнителя» отключает наследование.
 
 Ответы с карточкой включают упорядоченные массивы `assignee_ids` и `assignees`.
 Поля `assignee_id` и `assignee` по-прежнему возвращают основного исполнителя.

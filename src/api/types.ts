@@ -29,6 +29,7 @@ export interface BoardColumn extends Timestamps {
   wip_limit?: number | null
 }
 export interface Epic extends Timestamps {
+  default_assignee_id?: UUID | null
   restorable_cards: number
   version: number
   id: UUID

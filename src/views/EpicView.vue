@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProjectAssignee from '../components/ProjectAssignee.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cardsApi, directoryApi, epicsApi, type BoardColumn, type Card, type Epic } from '../api'
@@ -89,6 +90,7 @@ async function save() {
       restore_mode: 'project_only',
       name: current.name,
       description: current.description || null,
+      default_assignee_id: current.default_assignee_id,
       color: current.color,
       is_archived: current.is_archived,
     })
@@ -190,6 +192,7 @@ async function cancelEdit() {
                 />
               </BaseField>
               <BaseField label="Цвет"><ColorPicker v-model="epic.color" /></BaseField>
+              <ProjectAssignee v-model="epic.default_assignee_id" />
               <BaseField label="Описание" for-id="project-description">
                 <textarea
                   id="project-description"

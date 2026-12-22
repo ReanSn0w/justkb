@@ -1,8 +1,30 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import BaseButton from '../ui/BaseButton.vue'
+import { authApi } from '../../api'
+import { useSessionStore } from '../../stores/session'
+import { useToastStore } from '../../stores/toasts'
+import { computed, ref } from 'vue'
 import { useBoardStore } from '../../stores/board'
 import ColorTag from '../ui/ColorTag.vue'
 const board = useBoardStore()
+const session = useSessionStore()
+const toast = useToastStore()
+const saving = ref(false)
+const saved = computed(() => Object.keys(session.defaults).length > 0)
+async function save(clear = false) {
+  saving.value = true
+  try {
+    session.defaults = await authApi.saveFilters(clear ? {} : board.filters)
+    toast.show(clear ? 'Настройки фильтров удалены' : 'Фильтры сохранены для вашего аккаунта')
+  } catch {
+    toast.show('Не удалось сохранить фильтры', 'error')
+  } finally {
+    saving.value = false
+  }
+}
+function apply() {
+  board.filters = { ...session.defaults, tag_ids: session.defaults.tag_ids?.slice() }
+}
 const active = computed(() =>
   Object.values(board.filters).some((value) =>
     Array.isArray(value) ? value.length : Boolean(value),
@@ -80,6 +102,13 @@ function toggleTag(id: string) {
       >
         {{ tag.name }}
       </ColorTag>
+    </div>
+    <div class="buttons mt-3">
+      <BaseButton :disabled="saving || !active" @click="save()">Сделать по умолчанию</BaseButton>
+      <BaseButton v-if="saved" tone="quiet" @click="apply">Применить сохранённые</BaseButton>
+      <BaseButton v-if="saved" tone="quiet" :disabled="saving" @click="save(true)"
+        >Удалить сохранённые</BaseButton
+      >
     </div>
   </aside>
 </template>

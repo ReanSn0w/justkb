@@ -35,13 +35,18 @@ function query(filters: CardFilters = {}) {
 }
 
 export const authApi = {
+  saveFilters: (filters: CardFilters) =>
+    request<CardFilters>('/auth/board-filters', json('PUT', filters)),
   login: (username: string, password: string) =>
-    request<{ user: User; csrf_token: string }>(
+    request<{ user: User; board_filters?: CardFilters; csrf_token: string }>(
       '/auth/login',
       json('POST', { username, password }),
     ),
   logout: () => request<void>('/auth/logout', json('POST')),
-  me: () => request<{ user: User; groups: Group[]; csrf_token: string }>('/auth/me'),
+  me: () =>
+    request<{ user: User; board_filters?: CardFilters; groups: Group[]; csrf_token: string }>(
+      '/auth/me',
+    ),
   profile: (display_name: string) =>
     request<User>('/auth/profile', json('PATCH', { display_name })),
   uploadAvatar: (file: File, progress?: (loaded: number, total: number) => void) =>

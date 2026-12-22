@@ -18,7 +18,7 @@ type Snapshot struct {
 func Capture(ctx context.Context, tx *sql.Tx, kind, id string) (Snapshot, error) {
 	var s Snapshot
 	var raw []byte
-	query := `SELECT json_object('name',name,'description',description,'color',color,'is_archived',json(CASE WHEN is_archived THEN 'true' ELSE 'false' END)),id,0,version FROM epics WHERE id=?`
+	query := `SELECT json_object('default_assignee_id',default_assignee_id,'name',name,'description',description,'color',color,'is_archived',json(CASE WHEN is_archived THEN 'true' ELSE 'false' END)),id,0,version FROM epics WHERE id=?`
 	if kind == "card" {
 		query = `SELECT json_object('title',title,'description',description,'column_id',column_id,'position',CAST(position AS TEXT),'epic_id',epic_id,'group_id',group_id,'due_at',due_at,'is_archived',json(CASE WHEN is_archived THEN 'true' ELSE 'false' END),
  'assignee_ids',json((SELECT json_group_array(user_id) FROM (SELECT c.assignee_id AS user_id,0 AS position WHERE c.assignee_id IS NOT NULL UNION ALL SELECT user_id,position FROM card_additional_assignees WHERE card_id=c.id AND user_id IS NOT c.assignee_id ORDER BY position))),

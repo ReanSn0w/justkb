@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cardsApi, directoryApi, epicsApi } from '../api'
+import { useSessionStore } from '../stores/session'
 import { useBoardStore } from '../stores/board'
 import BoardView from './BoardView.vue'
 vi.mock('sortablejs', () => ({
@@ -52,6 +53,7 @@ it('restores query-only history, preserves unrelated query and cancels delayed w
   })
   await router.push('/?q=first&extra=keep')
   const pinia = createPinia()
+  useSessionStore(pinia).defaults = { assignee_id: 'me' }
   const wrapper = mount(
     { template: '<RouterView />' },
     { global: { plugins: [pinia, router], stubs: { RouterView: false, RouterLink: false } } },
@@ -59,6 +61,7 @@ it('restores query-only history, preserves unrelated query and cancels delayed w
   await flushPromises()
   const board = useBoardStore(pinia)
   expect(board.filters.q).toBe('first')
+  expect(board.filters.assignee_id).toBeUndefined()
   await router.push('/?q=second&extra=keep')
   await flushPromises()
   expect(wrapper.get('input[type=search]').element).toHaveProperty('value', 'second')
@@ -72,5 +75,9 @@ it('restores query-only history, preserves unrelated query and cancels delayed w
   await router.push('/cards/1')
   await vi.advanceTimersByTimeAsync(500)
   expect(router.currentRoute.value.path).toBe('/cards/1')
+  await router.push('/')
+  await flushPromises()
+  expect(board.filters.assignee_id).toBe('me')
+  expect(router.currentRoute.value.query.assignee_id).toBe('me')
   wrapper.unmount()
 })

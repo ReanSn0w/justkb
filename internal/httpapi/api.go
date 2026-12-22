@@ -77,6 +77,7 @@ func registerAPI(mux *http.ServeMux, deps Dependencies, gate *maintenance.Gate) 
 	mux.Handle("POST /api/v1/epics/{id}/restore", server.admin(http.HandlerFunc(server.restoreProject)))
 	mux.HandleFunc("POST /api/v1/auth/login", server.login)
 	mux.Handle("POST /api/v1/auth/logout", server.member(http.HandlerFunc(server.logout)))
+	mux.Handle("PUT /api/v1/auth/board-filters", server.member(http.HandlerFunc(server.saveBoardFilters)))
 	mux.Handle("GET /api/v1/auth/me", server.member(http.HandlerFunc(server.me)))
 	mux.Handle("PATCH /api/v1/auth/profile", server.member(http.HandlerFunc(server.updateProfile)))
 	mux.Handle("POST /api/v1/auth/avatar", server.member(http.HandlerFunc(server.uploadAvatar)))
@@ -171,9 +172,14 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 		handleError(w, r, err)
 		return
 	}
+	filters, err := a.board.BoardFilters(r.Context(), session.User.ID)
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
 	a.loginLimiter.Reset(key)
 	http.SetCookie(w, &http.Cookie{Name: sessionCookieName, Value: session.Token, Path: "/", HttpOnly: true, Secure: a.cookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: 7 * 24 * 60 * 60})
-	writeJSON(w, http.StatusOK, map[string]any{"user": session.User, "csrf_token": session.CSRF})
+	writeJSON(w, http.StatusOK, map[string]any{"board_filters": filters, "user": session.User, "csrf_token": session.CSRF})
 }
 
 func (a *api) logout(w http.ResponseWriter, r *http.Request) {
@@ -186,6 +192,11 @@ func (a *api) logout(w http.ResponseWriter, r *http.Request) {
 
 func (a *api) me(w http.ResponseWriter, r *http.Request) {
 	principal, _ := PrincipalFromContext(r.Context())
+	filters, err := a.board.BoardFilters(r.Context(), principal.User.ID)
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
 	allGroups, err := a.board.ListGroups(r.Context())
 	if err != nil {
 		handleError(w, r, err)
@@ -201,7 +212,17 @@ func (a *api) me(w http.ResponseWriter, r *http.Request) {
 			groups = append(groups, group)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"user": principal.User, "groups": groups, "csrf_token": principal.CSRFToken})
+	writeJSON(w, http.StatusOK, map[string]any{"board_filters": filters, "user": principal.User, "groups": groups, "csrf_token": principal.CSRFToken})
+}
+
+func (a *api) saveBoardFilters(w http.ResponseWriter, r *http.Request) {
+	var f board.Filters
+	if !decodeJSON(w, r, &f) {
+		return
+	}
+	principal, _ := PrincipalFromContext(r.Context())
+	err := a.board.SaveBoardFilters(r.Context(), principal.User.ID, f)
+	writeItem(w, r, f, err)
 }
 
 func (a *api) changePassword(w http.ResponseWriter, r *http.Request) {
@@ -460,12 +481,13 @@ func (a *api) getEpic(w http.ResponseWriter, r *http.Request) {
 }
 
 type epicInput struct {
-	RestoreMode     string  `json:"restore_mode"`
-	ExpectedVersion int64   `json:"expected_version"`
-	Name            string  `json:"name"`
-	Color           string  `json:"color"`
-	Description     *string `json:"description"`
-	IsArchived      bool    `json:"is_archived"`
+	DefaultAssigneeID *string `json:"default_assignee_id,omitempty"`
+	RestoreMode       string  `json:"restore_mode"`
+	ExpectedVersion   int64   `json:"expected_version"`
+	Name              string  `json:"name"`
+	Color             string  `json:"color"`
+	Description       *string `json:"description"`
+	IsArchived        bool    `json:"is_archived"`
 }
 
 func (a *api) createEpic(w http.ResponseWriter, r *http.Request) {
@@ -474,7 +496,7 @@ func (a *api) createEpic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	principal, _ := PrincipalFromContext(r.Context())
-	item, err := a.board.SaveEpic(r.Context(), "", input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID}, RestoreMode: input.RestoreMode})
+	item, err := a.board.SaveEpic(r.Context(), "", input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{DefaultAssigneeID: input.DefaultAssigneeID, ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID}, RestoreMode: input.RestoreMode})
 	writeCreated(w, r, item, err)
 }
 func (a *api) updateEpic(w http.ResponseWriter, r *http.Request) {
@@ -483,7 +505,7 @@ func (a *api) updateEpic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	principal, _ := PrincipalFromContext(r.Context())
-	item, err := a.board.SaveEpic(r.Context(), r.PathValue("id"), input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID}, RestoreMode: input.RestoreMode})
+	item, err := a.board.SaveEpic(r.Context(), r.PathValue("id"), input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{DefaultAssigneeID: input.DefaultAssigneeID, ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID}, RestoreMode: input.RestoreMode})
 	writeItem(w, r, item, err)
 }
 

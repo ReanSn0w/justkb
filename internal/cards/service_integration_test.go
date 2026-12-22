@@ -419,3 +419,36 @@ func TestChangingCardProjectRefreshesBothCompletionIntervals(t *testing.T) {
 		t.Fatalf("both intervals=%d err=%v", completed, err)
 	}
 }
+
+func TestProjectAssignmentDefault(t *testing.T) {
+	db := testdb.Open(t).DB
+	ctx := context.Background()
+	user, err := auth.NewService(db).CreateAdmin(ctx, "admin", "Admin", "correct horse battery staple")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var column string
+	if err = db.QueryRow(`SELECT id FROM board_columns WHERE allow_card_creation LIMIT 1`).Scan(&column); err != nil {
+		t.Fatal(err)
+	}
+	b := board.NewService(db)
+	project, err := b.SaveEpic(ctx, "", "Test", "#123456", nil, false, board.EpicSaveOptions{DefaultAssigneeID: &user.ID, Actor: archive.Actor{UserID: user.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(ids []string, want []string) {
+		t.Helper()
+		c, err := NewService(db).Create(ctx, Actor{UserID: user.ID}, CreateInput{Title: "Task", ColumnID: column, EpicID: project.ID, AssigneeIDs: ids})
+		if err != nil || !slices.Equal(c.AssigneeIDs, want) {
+			t.Fatalf("got %v want %v err %v", c.AssigneeIDs, want, err)
+		}
+	}
+	create(nil, []string{user.ID})
+	create([]string{}, nil)
+	empty := ""
+	_, err = b.SaveEpic(ctx, project.ID, "Test", "#123456", nil, false, board.EpicSaveOptions{ExpectedVersion: project.Version, DefaultAssigneeID: &empty, Actor: archive.Actor{UserID: user.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	create(nil, nil)
+}

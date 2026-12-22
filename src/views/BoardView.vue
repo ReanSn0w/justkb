@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import Sortable, { type SortableEvent } from 'sortablejs'
+import { useSessionStore } from '../stores/session'
 import { usePanelStore } from '../stores/panels'
 import { useBoardStore } from '../stores/board'
 import CardTile from '../components/board/CardTile.vue'
@@ -19,6 +20,7 @@ const board = useBoardStore(),
   draft = ref<Record<string, string>>({}),
   route = useRoute(),
   router = useRouter()
+const session = useSessionStore()
 const panels = usePanelStore()
 const activeFilters = computed(() =>
   Object.values(board.filters).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v))),
@@ -44,7 +46,15 @@ function scheduleLoad() {
 }
 
 onMounted(async () => {
-  board.filters = filtersFromQuery(route.query)
+  const explicit = filtersFromQuery(route.query)
+  if (
+    !route.query.unfiltered &&
+    !Object.keys(queryFromFilters(explicit)).length &&
+    Object.keys(session.defaults).length
+  ) {
+    board.filters = { ...session.defaults, tag_ids: session.defaults.tag_ids?.slice() }
+    void router.replace({ query: mergeFilterQuery(route.query, board.filters) })
+  } else board.filters = explicit
   if (board.columns.length) {
     initialized.value = true
     await nextTick()
@@ -66,7 +76,10 @@ watch(
   () => board.filters,
   () => {
     if (!initialized.value || syncing || !alive) return
-    void router.replace({ query: mergeFilterQuery(route.query, board.filters) })
+    const query = mergeFilterQuery(route.query, board.filters)
+    if (!activeFilters.value && Object.keys(session.defaults).length) query.unfiltered = '1'
+    else delete query.unfiltered
+    void router.replace({ query })
     scheduleLoad()
   },
   { deep: true, flush: 'sync' },

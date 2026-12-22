@@ -56,6 +56,7 @@ type Column struct {
 }
 
 type Epic struct {
+	DefaultAssigneeID  *string   `json:"default_assignee_id"`
 	RestorableCards    int       `json:"restorable_cards"`
 	Version            int64     `json:"version"`
 	ID                 string    `json:"id"`
@@ -416,7 +417,7 @@ func (s *Service) DeleteColumn(ctx context.Context, id string) error {
 
 func (s *Service) ListEpics(ctx context.Context, includeArchived bool) ([]Epic, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT e.id,e.name,e.description,e.color,e.is_archived,e.version,(SELECT count(*) FROM cards rc WHERE rc.epic_id=e.id AND rc.is_archived AND rc.archive_batch_id=e.archive_batch_id),e.created_at,e.updated_at,
+		SELECT e.default_assignee_id,e.id,e.name,e.description,e.color,e.is_archived,e.version,(SELECT count(*) FROM cards rc WHERE rc.epic_id=e.id AND rc.is_archived AND rc.archive_batch_id=e.archive_batch_id),e.created_at,e.updated_at,
 		       (SELECT count(*) FROM cards c WHERE c.epic_id=e.id),
 		       (SELECT count(*)
 		          FROM cards c JOIN board_columns bc ON bc.id=c.column_id
@@ -431,7 +432,7 @@ func (s *Service) ListEpics(ctx context.Context, includeArchived bool) ([]Epic, 
 	items := make([]Epic, 0)
 	for rows.Next() {
 		var item Epic
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Color, &item.IsArchived, &item.Version, &item.RestorableCards, &item.CreatedAt, &item.UpdatedAt, &item.CardCount, &item.CompletedCardCount); err != nil {
+		if err := rows.Scan(&item.DefaultAssigneeID, &item.ID, &item.Name, &item.Description, &item.Color, &item.IsArchived, &item.Version, &item.RestorableCards, &item.CreatedAt, &item.UpdatedAt, &item.CardCount, &item.CompletedCardCount); err != nil {
 			return nil, err
 		}
 		items = append(items, item)
@@ -442,14 +443,14 @@ func (s *Service) ListEpics(ctx context.Context, includeArchived bool) ([]Epic, 
 func (s *Service) GetEpic(ctx context.Context, id string) (Epic, error) {
 	var item Epic
 	err := s.db.QueryRowContext(ctx, `
-		SELECT e.id,e.name,e.description,e.color,e.is_archived,e.version,(SELECT count(*) FROM cards rc WHERE rc.epic_id=e.id AND rc.is_archived AND rc.archive_batch_id=e.archive_batch_id),e.created_at,e.updated_at,
+		SELECT e.default_assignee_id,e.id,e.name,e.description,e.color,e.is_archived,e.version,(SELECT count(*) FROM cards rc WHERE rc.epic_id=e.id AND rc.is_archived AND rc.archive_batch_id=e.archive_batch_id),e.created_at,e.updated_at,
 		       (SELECT count(*) FROM cards c WHERE c.epic_id=e.id),
 		       (SELECT count(*)
 		          FROM cards c JOIN board_columns bc ON bc.id=c.column_id
 		         WHERE c.epic_id=e.id
 		           AND bc.id=(SELECT done_column_id FROM archive_policy))
 		FROM epics e WHERE e.id=$1`, id).Scan(
-		&item.ID, &item.Name, &item.Description, &item.Color, &item.IsArchived, &item.Version, &item.RestorableCards,
+		&item.DefaultAssigneeID, &item.ID, &item.Name, &item.Description, &item.Color, &item.IsArchived, &item.Version, &item.RestorableCards,
 		&item.CreatedAt, &item.UpdatedAt, &item.CardCount, &item.CompletedCardCount,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -459,9 +460,10 @@ func (s *Service) GetEpic(ctx context.Context, id string) (Epic, error) {
 }
 
 type EpicSaveOptions struct {
-	ExpectedVersion int64
-	Actor           archive.Actor
-	RestoreMode     string
+	DefaultAssigneeID *string
+	ExpectedVersion   int64
+	Actor             archive.Actor
+	RestoreMode       string
 }
 
 func (s *Service) SaveEpic(ctx context.Context, id, name, color string, description *string, archived bool, options ...EpicSaveOptions) (Epic, error) {
@@ -474,7 +476,18 @@ func (s *Service) SaveEpic(ctx context.Context, id, name, color string, descript
 	}
 	defer tx.Rollback()
 	actor := updates.Actor{}
+	var assignee *string
 	if len(options) > 0 {
+		assignee = options[0].DefaultAssigneeID
+		if assignee != nil && *assignee != "" {
+			var active bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND is_active)`, *assignee).Scan(&active); err != nil {
+				return Epic{}, err
+			}
+			if !active {
+				return Epic{}, ErrValidation
+			}
+		}
 		actor = updates.Actor{UserID: options[0].Actor.UserID, TokenID: options[0].Actor.TokenID}
 	}
 	if id == "" {
@@ -482,7 +495,7 @@ func (s *Service) SaveEpic(ctx context.Context, id, name, color string, descript
 			return Epic{}, ErrValidation
 		}
 		id = ids.New()
-		_, err := tx.ExecContext(ctx, `INSERT INTO epics(id,name,description,color,is_archived) VALUES($1,$2,$3,$4,$5)`, id, strings.TrimSpace(name), description, color, archived)
+		_, err := tx.ExecContext(ctx, `INSERT INTO epics(id,name,description,color,is_archived,default_assignee_id) VALUES($1,$2,$3,$4,$5,NULLIF($6,''))`, id, strings.TrimSpace(name), description, color, archived, assignee)
 		if err != nil {
 			return Epic{}, err
 		}
@@ -520,14 +533,14 @@ func (s *Service) SaveEpic(ctx context.Context, id, name, color string, descript
 			if err := archive.Project(ctx, tx, options[0].Actor, id, version, archived, options[0].RestoreMode, time.Now()); err != nil {
 				return Epic{}, err
 			}
-			if _, err := tx.ExecContext(ctx, `UPDATE epics SET name=$2,description=$3,color=$4 WHERE id=$1`, id, strings.TrimSpace(name), description, color); err != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE epics SET default_assignee_id=NULLIF(COALESCE($5,default_assignee_id),''),name=$2,description=$3,color=$4 WHERE id=$1`, id, strings.TrimSpace(name), description, color, assignee); err != nil {
 				return Epic{}, err
 			}
 		} else {
 			if currentArchived {
 				return Epic{}, archive.ErrReadOnly
 			}
-			if _, err := tx.ExecContext(ctx, `UPDATE epics SET name=$2,description=$3,color=$4,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, strings.TrimSpace(name), description, color); err != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE epics SET default_assignee_id=NULLIF(COALESCE($5,default_assignee_id),''),name=$2,description=$3,color=$4,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=$1`, id, strings.TrimSpace(name), description, color, assignee); err != nil {
 				return Epic{}, err
 			}
 		}

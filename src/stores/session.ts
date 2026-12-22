@@ -1,18 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { authApi, setCsrfToken, type User } from '../api'
+import { authApi, setCsrfToken, type CardFilters, type User } from '../api'
 
 export const useSessionStore = defineStore('session', () => {
   const user = ref<User | null>(null)
+  const defaults = ref<CardFilters>({})
   const csrf = ref('')
   const ready = ref(false)
   async function restore() {
     try {
       const result = await authApi.me()
+      defaults.value = result.board_filters ?? {}
       user.value = result.user
       csrf.value = result.csrf_token
       setCsrfToken(csrf.value)
     } catch {
+      defaults.value = {}
       user.value = null
     } finally {
       ready.value = true
@@ -20,6 +23,7 @@ export const useSessionStore = defineStore('session', () => {
   }
   async function login(_username: string, _password: string) {
     const result = await authApi.login(_username, _password)
+    defaults.value = result.board_filters ?? {}
     user.value = result.user
     csrf.value = result.csrf_token
     setCsrfToken(csrf.value)
@@ -29,6 +33,7 @@ export const useSessionStore = defineStore('session', () => {
     try {
       await authApi.logout()
     } finally {
+      defaults.value = {}
       user.value = null
       csrf.value = ''
       setCsrfToken('')
@@ -37,5 +42,5 @@ export const useSessionStore = defineStore('session', () => {
   function setUser(value: User) {
     user.value = value
   }
-  return { user, csrf, ready, restore, login, logout, setUser }
+  return { defaults, user, csrf, ready, restore, login, logout, setUser }
 })

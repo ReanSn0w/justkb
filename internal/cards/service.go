@@ -232,6 +232,11 @@ func (s *Service) Create(ctx context.Context, actor Actor, input CreateInput) (C
 		return Card{}, err
 	}
 	assigneeID := input.AssigneeID
+	if input.EpicID != "" && assigneeID == "" && input.AssigneeIDs == nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(u.id,'') FROM epics e LEFT JOIN users u ON u.id=e.default_assignee_id AND u.is_active WHERE e.id=?`, input.EpicID).Scan(&assigneeID); err != nil {
+			return Card{}, err
+		}
+	}
 	if input.AssigneeIDs != nil {
 		if err := validateAssignees(ctx, tx, input.AssigneeIDs); err != nil {
 			return Card{}, err

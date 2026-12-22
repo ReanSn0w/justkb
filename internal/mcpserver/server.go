@@ -123,35 +123,37 @@ func (s *services) addTools(server *mcp.Server) {
 		return domainResult(item, err)
 	})
 	type epicInput struct {
-		RestoreMode     string  `json:"restore_mode,omitempty"`
-		ExpectedVersion int64   `json:"expected_version"`
-		EpicID          string  `json:"epic_id"`
-		Name            string  `json:"name"`
-		Description     *string `json:"description,omitempty"`
-		Color           string  `json:"color,omitempty"`
-		IsArchived      bool    `json:"is_archived,omitempty"`
+		DefaultAssigneeID *string `json:"default_assignee_id,omitempty"`
+		RestoreMode       string  `json:"restore_mode,omitempty"`
+		ExpectedVersion   int64   `json:"expected_version"`
+		EpicID            string  `json:"epic_id"`
+		Name              string  `json:"name"`
+		Description       *string `json:"description,omitempty"`
+		Color             string  `json:"color,omitempty"`
+		IsArchived        bool    `json:"is_archived,omitempty"`
 	}
 	saveEpic := func(ctx context.Context, principal internalAuth.Principal, input epicInput) (*mcp.CallToolResult, any, error) {
 		if input.Color == "" {
 			input.Color = "#00d1b2"
 		}
-		item, err := s.board.SaveEpic(ctx, input.EpicID, input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID, TokenID: principal.TokenID}, RestoreMode: input.RestoreMode})
+		item, err := s.board.SaveEpic(ctx, input.EpicID, input.Name, input.Color, input.Description, input.IsArchived, board.EpicSaveOptions{DefaultAssigneeID: input.DefaultAssigneeID, ExpectedVersion: input.ExpectedVersion, Actor: archive.Actor{UserID: principal.User.ID, TokenID: principal.TokenID}, RestoreMode: input.RestoreMode})
 		return domainResult(item, err)
 	}
 	addTool(server, &mcp.Tool{Name: "create_epic", Description: "Create a project. Requires cards:write.", Annotations: closedWorld}, func(ctx context.Context, _ *mcp.CallToolRequest, input struct {
-		ExpectedVersion int64   `json:"expected_version,omitempty"`
-		RestoreMode     string  `json:"restore_mode,omitempty"`
-		EpicID          string  `json:"epic_id,omitempty"`
-		IsArchived      bool    `json:"is_archived,omitempty"`
-		Name            string  `json:"name"`
-		Description     *string `json:"description,omitempty"`
-		Color           string  `json:"color,omitempty"`
+		DefaultAssigneeID *string `json:"default_assignee_id,omitempty"`
+		ExpectedVersion   int64   `json:"expected_version,omitempty"`
+		RestoreMode       string  `json:"restore_mode,omitempty"`
+		EpicID            string  `json:"epic_id,omitempty"`
+		IsArchived        bool    `json:"is_archived,omitempty"`
+		Name              string  `json:"name"`
+		Description       *string `json:"description,omitempty"`
+		Color             string  `json:"color,omitempty"`
 	}) (*mcp.CallToolResult, any, error) {
 		principal, result := principalWithScope(ctx, "cards:write")
 		if result != nil {
 			return result, nil, nil
 		}
-		return saveEpic(ctx, principal, epicInput{Name: input.Name, Description: input.Description, Color: input.Color, IsArchived: input.IsArchived})
+		return saveEpic(ctx, principal, epicInput{DefaultAssigneeID: input.DefaultAssigneeID, Name: input.Name, Description: input.Description, Color: input.Color, IsArchived: input.IsArchived})
 	})
 	addTool(server, &mcp.Tool{Name: "update_epic", Description: "Update a project. Read it first and provide the complete state. Admin only.", Annotations: closedWorld}, func(ctx context.Context, _ *mcp.CallToolRequest, input epicInput) (*mcp.CallToolResult, any, error) {
 		principal, result := principalWithScope(ctx, "cards:write")

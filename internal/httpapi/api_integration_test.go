@@ -51,6 +51,11 @@ func TestRESTContractIntegration(t *testing.T) {
 	if len(cookies) != 1 || loginPayload.CSRF == "" {
 		t.Fatal("login did not return session and CSRF")
 	}
+	prefs := request(handler, http.MethodPut, "/api/v1/auth/board-filters", `{"assignee_id":"me","tag_ids":["a"]}`, cookies[0], loginPayload.CSRF)
+	me := request(handler, http.MethodGet, "/api/v1/auth/me", "", cookies[0], "")
+	if prefs.Code != 200 || !strings.Contains(me.Body.String(), `"board_filters":{"assignee_id":"me","tag_ids":["a"]}`) {
+		t.Fatalf("preferences status %d, me %d", prefs.Code, me.Code)
+	}
 	profile := request(handler, http.MethodPatch, "/api/v1/auth/profile", `{"display_name":"REST Admin"}`, cookies[0], loginPayload.CSRF)
 	if profile.Code != http.StatusOK || !strings.Contains(profile.Body.String(), "REST Admin") {
 		t.Fatalf("profile status=%d body=%s", profile.Code, profile.Body.String())
