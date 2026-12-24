@@ -3,6 +3,7 @@ module github.com/ReanSn0w/justkb
 go 1.26.0
 
 require (
+	github.com/jessevdk/go-flags v1.6.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pressly/goose/v3 v3.29.0
 	golang.org/x/crypto v0.58.0

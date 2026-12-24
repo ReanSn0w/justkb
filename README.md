@@ -103,7 +103,7 @@ Frontend собирается Vite и встраивается в Go-бинар�
 5. Создайте первого администратора:
 
    ```sh
-   docker compose exec app jkb admin user add \
+   docker compose exec app jkb user add \
      --role admin \
      --display-name "Administrator" \
      admin
@@ -140,14 +140,14 @@ service discovery через Docker socket может увидеть однор�
 ## Административный CLI
 
 В образе один бинарник JKB. Без аргументов `jkb` запускает HTTP-сервер,
-`jkb admin` управляет пользователями, `jkb migrate` выполняет миграции.
-При обновлении замените в своих скриптах `jkb-admin` на `jkb admin`,
+`jkb user` управляет пользователями, `jkb migrate` выполняет миграции.
+При обновлении замените в скриптах `jkb-admin user` или `jkb admin user` на `jkb user`,
 а `jkb-migrate` на `jkb migrate`.
 
 Создание обычного пользователя:
 
 ```sh
-docker compose exec app jkb admin user add \
+docker compose exec app jkb user add \
   --display-name "Ada Lovelace" \
   --email ada@example.test \
   ada
@@ -158,15 +158,15 @@ docker compose exec app jkb admin user add \
 Сброс пароля с отзывом всех web-сессий пользователя:
 
 ```sh
-docker compose exec app jkb admin user password admin
+docker compose exec app jkb user password admin
 ```
 
 Просмотр профиля и изменение активности:
 
 ```sh
-docker compose exec app jkb admin user show admin
-docker compose exec app jkb admin user disable alice
-docker compose exec app jkb admin user enable alice
+docker compose exec app jkb user show admin
+docker compose exec app jkb user disable alice
+docker compose exec app jkb user enable alice
 ```
 
 `user show` выводит ID, логин, отображаемое имя, email, роль, активность и
@@ -178,10 +178,10 @@ docker compose exec app jkb admin user enable alice
 ```sh
 docker compose exec app jkb --help
 docker compose exec app jkb migrate --help
-docker compose exec app jkb admin --help
-docker compose exec app jkb admin user add --help
-docker compose exec app jkb admin user password --help
-docker compose exec app jkb admin user show --help
+docker compose exec app jkb user --help
+docker compose exec app jkb user add --help
+docker compose exec app jkb user password --help
+docker compose exec app jkb user show --help
 ```
 
 ## Remote MCP

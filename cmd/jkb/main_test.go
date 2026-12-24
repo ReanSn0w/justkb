@@ -22,11 +22,18 @@ func TestCLI(t *testing.T) {
 		want string
 		ok   bool
 	}{
-		{"--help", "jkb migrate", true},
-		{"admin user show --help", "jkb admin user show", true},
-		{"migrate --help", "jkb migrate", true},
-		{"migrate typo", "unknown migration command", false},
-		{"typo", "unknown command", false},
+		{"--help", "Start the HTTP server", true},
+		{"user --help", "Create an active user", true},
+		{"user add --help", "--display-name", true},
+		{"user show --help", "user show username", true},
+		{"admin user show ada", "command", false},
+		{"user", "command", false},
+		{"user show ada extra", "unexpected", false},
+		{"migrate down extra", "unexpected", false},
+		{"migrate up --help", "migrate up", true},
+		{"migrate --help", "Apply pending migrations", true},
+		{"migrate typo", "command", false},
+		{"typo", "command", false},
 		{"", "invalid configuration", false},
 	} {
 		t.Run(tc.args, func(t *testing.T) {

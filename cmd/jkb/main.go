@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -16,29 +15,36 @@ import (
 	"github.com/ReanSn0w/justkb/internal/database"
 	"github.com/ReanSn0w/justkb/internal/httpapi"
 	"github.com/ReanSn0w/justkb/internal/maintenance"
+	"github.com/jessevdk/go-flags"
 )
+
+type cli struct {
+	User    userCommands    `command:"user" description:"Manage users"`
+	Migrate migrateCommands `command:"migrate" description:"Manage database migrations"`
+}
+
+func newParser() *flags.Parser {
+	p := flags.NewParser(&cli{}, flags.Default)
+	p.Name = "jkb"
+	p.LongDescription = "Start the HTTP server without arguments, or run a command below."
+	p.CommandHandler = func(cmd flags.Commander, extra []string) error {
+		if len(extra) != 0 {
+			return errors.New("unexpected extra arguments")
+		}
+		if cmd == nil {
+			return errors.New("missing command")
+		}
+		return cmd.Execute(nil)
+	}
+	return p
+}
 
 func main() {
 	if len(os.Args) == 1 {
 		serve()
 		return
 	}
-	var err error
-	switch os.Args[1] {
-	case "admin":
-		err = runAdmin(os.Args[2:])
-	case "migrate":
-		err = runMigrate(os.Args[2:])
-	case "-h", "--help", "help":
-		fmt.Println(`Usage:
-  jkb                 Start the HTTP server
-  jkb admin --help    Manage users
-  jkb migrate --help  Manage database migrations`)
-	default:
-		err = fmt.Errorf("unknown command %q; run jkb --help", os.Args[1])
-	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	if _, err := newParser().Parse(); err != nil && !flags.WroteHelp(err) {
 		os.Exit(1)
 	}
 }

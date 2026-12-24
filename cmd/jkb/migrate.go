@@ -2,8 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
-	"fmt"
+	"database/sql"
 	"time"
 
 	"github.com/ReanSn0w/justkb/internal/config"
@@ -11,24 +10,21 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-func runMigrate(args []string) error {
-	const usage = "Usage: jkb migrate <up|down|status>"
-	if len(args) != 1 {
-		return errors.New(usage)
-	}
-	migrate := goose.Up
-	switch args[0] {
-	case "up":
-	case "down":
-		migrate = goose.Down
-	case "status":
-		migrate = goose.Status
-	case "help", "-h", "--help":
-		fmt.Println(usage)
-		return nil
-	default:
-		return fmt.Errorf("unknown migration command %q; %s", args[0], usage)
-	}
+type migrateCommands struct {
+	Up     migrateUp     `command:"up" description:"Apply pending migrations"`
+	Down   migrateDown   `command:"down" description:"Roll back the last migration"`
+	Status migrateStatus `command:"status" description:"Show migration status"`
+}
+
+type migrateUp struct{}
+type migrateDown struct{}
+type migrateStatus struct{}
+
+func (migrateUp) Execute([]string) error     { return runMigrate(goose.Up) }
+func (migrateDown) Execute([]string) error   { return runMigrate(goose.Down) }
+func (migrateStatus) Execute([]string) error { return runMigrate(goose.Status) }
+
+func runMigrate(migrate func(*sql.DB, string, ...goose.OptionsFunc) error) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err

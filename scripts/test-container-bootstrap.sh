@@ -41,7 +41,7 @@ for scenario in default custom separate; do
     owner=$(docker exec "$container" stat -c '%u:%g %a' "$database")
     [ "$owner" = '10001:10001 600' ]
     docker exec "$container" sh -ec 'test ! -e /usr/local/bin/jkb-admin; test ! -e /usr/local/bin/jkb-migrate'
-    docker exec "$container" jkb admin user add --help
+    docker exec "$container" jkb user add --help
     docker exec "$container" jkb migrate up
     # Restart must retain the schema and allow the same explicit command again.
     docker restart "$container" >/dev/null
