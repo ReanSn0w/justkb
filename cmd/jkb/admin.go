@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"strings"
 	"time"
@@ -19,11 +18,11 @@ import (
 )
 
 const usage = `Usage:
-  jkb-admin user add [options] <username>
-  jkb-admin user password <username>
-  jkb-admin user show <username>
-  jkb-admin user enable <username>
-  jkb-admin user disable <username>
+  jkb admin user add [options] <username>
+  jkb admin user password <username>
+  jkb admin user show <username>
+  jkb admin user enable <username>
+  jkb admin user disable <username>
 
 Commands:
   user add         Create an active user
@@ -32,7 +31,7 @@ Commands:
   user enable      Enable a user
   user disable     Disable a user and revoke their web sessions
 
-Run "jkb-admin user <command> --help" for command options.`
+Run "jkb admin user <command> --help" for command options.`
 
 type userAddOptions struct {
 	Username    string
@@ -41,14 +40,7 @@ type userAddOptions struct {
 	Role        string
 }
 
-func main() {
-	log.SetFlags(0)
-	if err := run(os.Args[1:]); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func run(args []string) error {
+func runAdmin(args []string) error {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
 		fmt.Fprintln(os.Stdout, usage)
 		return nil
@@ -172,7 +164,7 @@ func parseUserAdd(args []string, output io.Writer) (userAddOptions, error) {
 	flags.StringVar(&options.Email, "email", "", "optional email address")
 	flags.StringVar(&options.Role, "role", options.Role, "user role: admin or member")
 	flags.Usage = func() {
-		fmt.Fprintln(output, "Usage: jkb-admin user add [options] <username>")
+		fmt.Fprintln(output, "Usage: jkb admin user add [options] <username>")
 		fmt.Fprintln(output)
 		flags.PrintDefaults()
 	}
@@ -202,7 +194,7 @@ func parseUserPassword(args []string, output io.Writer) (string, error) {
 	flags := flag.NewFlagSet("user password", flag.ContinueOnError)
 	flags.SetOutput(output)
 	flags.Usage = func() {
-		fmt.Fprintln(output, "Usage: jkb-admin user password <username>")
+		fmt.Fprintln(output, "Usage: jkb admin user password <username>")
 	}
 	if err := flags.Parse(args); err != nil {
 		return "", err
@@ -221,7 +213,7 @@ func parseUsernameCommand(command string, args []string, output io.Writer) (stri
 	flags := flag.NewFlagSet("user "+command, flag.ContinueOnError)
 	flags.SetOutput(output)
 	flags.Usage = func() {
-		fmt.Fprintf(output, "Usage: jkb-admin user %s <username>\n", command)
+		fmt.Fprintf(output, "Usage: jkb admin user %s <username>\n", command)
 	}
 	if err := flags.Parse(args); err != nil {
 		return "", err

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,6 +19,31 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 1 {
+		serve()
+		return
+	}
+	var err error
+	switch os.Args[1] {
+	case "admin":
+		err = runAdmin(os.Args[2:])
+	case "migrate":
+		err = runMigrate(os.Args[2:])
+	case "-h", "--help", "help":
+		fmt.Println(`Usage:
+  jkb                 Start the HTTP server
+  jkb admin --help    Manage users
+  jkb migrate --help  Manage database migrations`)
+	default:
+		err = fmt.Errorf("unknown command %q; run jkb --help", os.Args[1])
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func serve() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg, err := config.Load()
 	if err != nil {

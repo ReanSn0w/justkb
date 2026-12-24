@@ -96,14 +96,14 @@ Frontend собирается Vite и встраивается в Go-бинар�
 4. Примените миграции внутри работающего контейнера и перезапустите приложение:
 
    ```sh
-   docker compose exec app /usr/local/bin/jkb-migrate up
+   docker compose exec app jkb migrate up
    docker compose restart app
    ```
 
 5. Создайте первого администратора:
 
    ```sh
-   docker compose exec app /usr/local/bin/jkb-admin user add \
+   docker compose exec app jkb admin user add \
      --role admin \
      --display-name "Administrator" \
      admin
@@ -116,7 +116,7 @@ Frontend собирается Vite и встраивается в Go-бинар�
 База SQLite, вложения и аватары попадут в единый Compose volume `data`.
 Если файла БД нет, приложение создаёт его и недостающие каталоги при запуске.
 Контейнер продолжает работать с пустой БД, чтобы можно было выполнить
-`docker compose exec app /usr/local/bin/jkb-migrate up`. Таблицы создаются только
+`docker compose exec app jkb migrate up`. Таблицы создаются только
 этой явной командой миграции. Существующий файл БД не обнуляется.
 При старте контейнер создаёт каталоги из `JKB_DATABASE_PATH` и `JKB_STORAGE_PATH`,
 исправляет владельца каталога БД, существующей БД и хранилища файлов, затем запускает приложение
@@ -139,13 +139,15 @@ service discovery через Docker socket может увидеть однор�
 
 ## Административный CLI
 
-`jkb-admin` предназначен для bootstrap и операций, которые не требуют отдельного
-веб-интерфейса.
+В образе один бинарник JKB. Без аргументов `jkb` запускает HTTP-сервер,
+`jkb admin` управляет пользователями, `jkb migrate` выполняет миграции.
+При обновлении замените в своих скриптах `jkb-admin` на `jkb admin`,
+а `jkb-migrate` на `jkb migrate`.
 
 Создание обычного пользователя:
 
 ```sh
-docker compose exec app /usr/local/bin/jkb-admin user add \
+docker compose exec app jkb admin user add \
   --display-name "Ada Lovelace" \
   --email ada@example.test \
   ada
@@ -156,15 +158,15 @@ docker compose exec app /usr/local/bin/jkb-admin user add \
 Сброс пароля с отзывом всех web-сессий пользователя:
 
 ```sh
-docker compose exec app /usr/local/bin/jkb-admin user password admin
+docker compose exec app jkb admin user password admin
 ```
 
 Просмотр профиля и изменение активности:
 
 ```sh
-docker compose exec app /usr/local/bin/jkb-admin user show admin
-docker compose exec app /usr/local/bin/jkb-admin user disable alice
-docker compose exec app /usr/local/bin/jkb-admin user enable alice
+docker compose exec app jkb admin user show admin
+docker compose exec app jkb admin user disable alice
+docker compose exec app jkb admin user enable alice
 ```
 
 `user show` выводит ID, логин, отображаемое имя, email, роль, активность и
@@ -174,10 +176,12 @@ docker compose exec app /usr/local/bin/jkb-admin user enable alice
 Справка:
 
 ```sh
-docker compose exec app /usr/local/bin/jkb-admin --help
-docker compose exec app /usr/local/bin/jkb-admin user add --help
-docker compose exec app /usr/local/bin/jkb-admin user password --help
-docker compose exec app /usr/local/bin/jkb-admin user show --help
+docker compose exec app jkb --help
+docker compose exec app jkb migrate --help
+docker compose exec app jkb admin --help
+docker compose exec app jkb admin user add --help
+docker compose exec app jkb admin user password --help
+docker compose exec app jkb admin user show --help
 ```
 
 ## Remote MCP
@@ -258,7 +262,7 @@ API-токены используются MCP endpoint. Контракт сущ�
 ```sh
 docker compose pull app
 docker compose up -d app
-docker compose exec app /usr/local/bin/jkb-migrate up
+docker compose exec app jkb migrate up
 docker compose restart app
 curl --fail http://localhost:8080/health/ready
 ```
@@ -267,7 +271,7 @@ curl --fail http://localhost:8080/health/ready
 например на `ghcr.io/reansn0w/justkb:1.0.0`, и затем выполните те же команды.
 
 Миграции выполняются отдельно и не запускаются скрыто при старте приложения.
-Это позволяет контролировать порядок deployment. `jkb-migrate down` используйте
+Это позволяет контролировать порядок deployment. `jkb migrate down` используйте
 только после проверки конкретной rollback-миграции и резервной копии.
 
 ## Архив и автоматические правила
@@ -298,7 +302,7 @@ curl --fail http://localhost:8080/health/ready
 проекты с активными карточками, затем отдельные карточки. Backup/restore исключает
 одновременную работу обработчика. Ошибки прохода видны в логах `archive pass`.
 
-Обновление требует явного `docker compose exec app /usr/local/bin/jkb-migrate up`
+Обновление требует явного `docker compose exec app jkb migrate up`
 и перезапуска приложения. Миграция сохраняет историю и назначения, начинает
 неизвестные сроки от момента обновления и помечает неизвестные старые даты
 архивации проектов. Откат с историей архива запрещён, чтобы не потерять данные.
@@ -343,7 +347,7 @@ npm ci
 Примените миграции к локальному SQLite-файлу и запустите backend:
 
 ```sh
-go run ./cmd/jkb-migrate up
+go run ./cmd/jkb migrate up
 JKB_COOKIE_SECURE=false go run ./cmd/jkb
 ```
 
@@ -426,9 +430,7 @@ sh scripts/test-container-bootstrap.sh justkb:bootstrap-test
 
 ```text
 cmd/                    исполняемые Go-команды
-  jkb/                  HTTP-сервер
-  jkb-admin/            административный CLI
-  jkb-migrate/          миграции
+  jkb/                  HTTP-сервер, управление пользователями и миграции
 internal/               backend-пакеты и встроенный frontend build
 migrations/             SQL-миграции Goose
 src/                    Vue-приложение

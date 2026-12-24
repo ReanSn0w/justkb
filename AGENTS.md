@@ -7,7 +7,7 @@
 - JKB — одна общая Kanban-доска. Проекты — это группировка и фильтр, а не отдельные доски.
 - Production-схема состоит из одного Go-процесса, SQLite и локального хранилища файлов. Не вводите PostgreSQL, Redis, S3, очереди или несколько реплик без отдельного архитектурного решения.
 - `CONTRACT.md` — источник истины для модели, REST API, MCP tools, ролей и ошибок. Если изменяется контракт, обновите этот файл в том же изменении.
-- Не добавляйте скрытую автоматизацию миграций при старте: миграции выполняются явно через `jkb-migrate`.
+- Не добавляйте скрытую автоматизацию миграций при старте: миграции выполняются явно через `jkb migrate up`.
 
 ### Права участников
 
@@ -17,7 +17,7 @@
 
 ## Структура
 
-- `cmd/jkb` — HTTP-сервер; `cmd/jkb-admin` — административный CLI; `cmd/jkb-migrate` — миграции.
+- `cmd/jkb` — единственный бинарник JKB в образе: HTTP-сервер без аргументов, `jkb admin` для управления пользователями и `jkb migrate` для миграций.
 - `internal/*` — доменные сервисы, HTTP/MCP-адаптеры, SQLite и встроенный frontend.
 - `migrations` — версионируемые Goose-миграции.
 - `src` — Vue 3 + TypeScript + Pinia + Vue Router; UI использует собственные стили из `src/theme.css` и общие компоненты.
@@ -126,7 +126,7 @@ Production-сборка Vite очищает `internal/frontend/dist`; не ос�
 ```sh
 docker compose build app
 docker compose up -d app
-docker compose exec app /usr/local/bin/jkb-migrate up
+docker compose exec app jkb migrate up
 docker compose restart app
 curl --fail http://localhost:8080/health/ready
 ```

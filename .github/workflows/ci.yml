@@ -100,7 +100,7 @@ jobs:
             --env JKB_DATABASE_PATH=/var/lib/jkb/jkb.sqlite \
             --env JKB_STORAGE_PATH=/var/lib/jkb/files \
             --volume jkb-smoke-data:/var/lib/jkb \
-            jkb:smoke jkb-migrate up
+            jkb:smoke jkb migrate up
 
       - name: Start, restart, and verify persisted database
         run: |
@@ -128,7 +128,7 @@ jobs:
             --env JKB_DATABASE_PATH=/var/lib/jkb/jkb.sqlite \
             --env JKB_STORAGE_PATH=/var/lib/jkb/files \
             --volume jkb-smoke-data:/var/lib/jkb \
-            jkb:smoke jkb-migrate status
+            jkb:smoke jkb migrate status
 
       - name: Clean smoke resources
         if: always()

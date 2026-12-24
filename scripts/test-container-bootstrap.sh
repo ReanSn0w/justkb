@@ -40,11 +40,13 @@ for scenario in default custom separate; do
     docker exec "$container" test -f "$database"
     owner=$(docker exec "$container" stat -c '%u:%g %a' "$database")
     [ "$owner" = '10001:10001 600' ]
-    docker exec "$container" /usr/local/bin/jkb-migrate up
+    docker exec "$container" sh -ec 'test ! -e /usr/local/bin/jkb-admin; test ! -e /usr/local/bin/jkb-migrate'
+    docker exec "$container" jkb admin user add --help
+    docker exec "$container" jkb migrate up
     # Restart must retain the schema and allow the same explicit command again.
     docker restart "$container" >/dev/null
     wait_ready
-    docker exec "$container" /usr/local/bin/jkb-migrate up
+    docker exec "$container" jkb migrate up
     cleanup
     echo "PASS: $scenario database bootstrap and restart"
 done
